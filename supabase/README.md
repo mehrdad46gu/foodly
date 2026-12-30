@@ -60,3 +60,30 @@ The identity schema and server-side flows are in the repository. The hosted Supa
 ## Trusted-device policy
 
 A browser without a valid trusted-device cookie must verify its phone with SMS OTP on first sign-in. It does not need a password for that first device verification. After successful verification, the server issues an HttpOnly cookie containing a random opaque token. The database stores only its HMAC using DEVICE_TOKEN_SECRET. Later logins from the trusted browser require the account password. Each account can trust at most five devices; revoking a device also revokes all sessions associated with it.
+
+
+## Stage 4: subscriptions and ZarinPal
+
+The subscription schema and server-side payment orchestration are stored in migrations. The application stores all plan and invoice amounts in Toman and converts the server-computed amount to Rial for ZarinPal. Browser form values never determine the payable amount.
+
+Configure these server-only variables in the deployment platform:
+- ZARINPAL_MERCHANT_ID — the merchant UUID supplied to the legal merchant account
+- ZARINPAL_ENV — sandbox or production
+- FOODLY_OWNER_USER_ID — the UUID of the single central Foodly owner account
+
+Never use a NEXT_PUBLIC_ prefix for these values. Do not commit credentials.
+
+Before production:
+1. Provision the hosted Supabase project and apply migrations in order.
+2. Configure and test Supabase Phone Auth with an approved SMS provider.
+3. Configure the ZarinPal merchant environment and verify the current API endpoints and currency unit against the merchant dashboard documentation.
+4. Test successful, cancelled, failed, duplicate-callback and ambiguous-verification cases in the sandbox.
+5. Connect a scheduled worker to claim subscription reminder jobs and send the approved fixed SMS templates.
+6. Schedule purge of failed payment attempts older than 30 days.
+7. Confirm legal merchant ownership and operating eligibility before enabling live charges.
+
+A network timeout during gateway verification is not treated as a successful payment. The payment enters review_required and no subscription is activated until the server can verify it.
+
+Refund approval immediately revokes the subscription; the actual full refund must be performed and confirmed with the payment provider before the refund request is marked completed.
+
+The subscription reminder queue records the exact three-day and one-hour target times. A scheduled worker and SMS provider are still required for actual delivery.

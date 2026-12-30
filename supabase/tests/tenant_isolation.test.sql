@@ -1,6 +1,6 @@
 begin;
 
-select plan(7);
+select plan(9);
 
 insert into auth.users (
   id,
@@ -49,6 +49,26 @@ values
   '{}'::jsonb
 );
 
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  phone, phone_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+)
+values (
+  '10000000-0000-4000-8000-000000000003',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated',
+  'authenticated',
+  'manager-c@foodly.test',
+  'not-a-real-password-hash',
+  now(),
+  '+989120000005',
+  now(),
+  now(),
+  now(),
+  '{}'::jsonb,
+  '{}'::jsonb
+);
+
 insert into public.restaurants (
   id, owner_user_id, name, slug, status
 )
@@ -68,6 +88,15 @@ values
   'active'
 );
 
+insert into public.restaurants (id, owner_user_id, name, slug, status)
+values (
+  '20000000-0000-4000-8000-000000000003',
+  '10000000-0000-4000-8000-000000000003',
+  'رستوران آزمایشی پ',
+  'tenant-test-c',
+  'active'
+);
+
 insert into public.restaurant_members (
   restaurant_id, user_id, role, status, joined_at
 )
@@ -82,6 +111,17 @@ values
 (
   '20000000-0000-4000-8000-000000000002',
   '10000000-0000-4000-8000-000000000002',
+  'manager',
+  'active',
+  now()
+);
+
+insert into public.restaurant_members (
+  restaurant_id, user_id, role, status, joined_at
+)
+values (
+  '20000000-0000-4000-8000-000000000003',
+  '10000000-0000-4000-8000-000000000003',
   'manager',
   'active',
   now()
@@ -106,6 +146,17 @@ values
   'Test Agent B'
 );
 
+insert into public.trusted_devices (
+  id, user_id, token_hash, device_name, user_agent
+)
+values (
+  '30000000-0000-4000-8000-000000000003',
+  '10000000-0000-4000-8000-000000000003',
+  repeat('c', 64),
+  'Device C',
+  'Test Agent C'
+);
+
 insert into public.device_sessions (
   user_id, session_id, trusted_device_id, device_name, user_agent
 )
@@ -123,6 +174,17 @@ values
   '30000000-0000-4000-8000-000000000002',
   'Device B',
   'Test Agent B'
+);
+
+insert into public.device_sessions (
+  user_id, session_id, trusted_device_id, device_name, user_agent
+)
+values (
+  '10000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000003',
+  '30000000-0000-4000-8000-000000000003',
+  'Device C',
+  'Test Agent C'
 );
 
 insert into public.security_events (user_id, restaurant_id, event_type, details)
@@ -161,6 +223,36 @@ values
   'pending',
   '10000000-0000-4000-8000-000000000002',
   now() + interval '1 hour'
+);
+
+insert into public.subscriptions (
+  owner_user_id, restaurant_id, status, starts_at, expires_at
+)
+values
+(
+  '10000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  'active',
+  now() - interval '1 day',
+  now() + interval '30 days'
+),
+(
+  '10000000-0000-4000-8000-000000000002',
+  '20000000-0000-4000-8000-000000000002',
+  'active',
+  now() - interval '1 day',
+  now() + interval '30 days'
+);
+
+insert into public.subscriptions (
+  owner_user_id, restaurant_id, status, starts_at, expires_at
+)
+values (
+  '10000000-0000-4000-8000-000000000003',
+  '20000000-0000-4000-8000-000000000003',
+  'active',
+  now() - interval '31 days',
+  now() - interval '1 day'
 );
 
 set local role authenticated;
@@ -206,6 +298,27 @@ select is(
   (select count(*)::integer from public.security_events),
   1,
   'Manager A sees only their own security events'
+);
+
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","session_id":"40000000-0000-4000-8000-000000000003"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
+select is(
+  (select count(*)::integer from public.restaurants),
+  0,
+  'An expired subscription cannot read its restaurant'
+);
+select is(
+  public.current_user_has_permission(
+    '20000000-0000-4000-8000-000000000003',
+    'menu.view'
+  ),
+  false,
+  'An expired subscription cannot pass operational permission checks'
 );
 
 reset role;
