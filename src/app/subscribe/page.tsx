@@ -30,7 +30,8 @@ const errors: Record<string, string> = {
   "payment-verified": "پرداخت تأیید شد. ثبت اطلاعات رستوران را تکمیل کنید.",
   "payment-review-pending": "یک پرداخت پیشین نیازمند بررسی است؛ تا تعیین تکلیف آن پرداخت تازه‌ای آغاز نمی‌شود.",
   "refund-review-pending": "درخواست بازپرداخت شما در حال بررسی است؛ تا پایان بررسی پرداخت تازه‌ای آغاز نمی‌شود.",
-  "staff-account": "این حساب به‌عنوان کارمند به رستوران دیگری متصل است و برای خرید اشتراک مستقل قابل استفاده نیست."
+  "staff-account": "این حساب به‌عنوان کارمند به رستوران دیگری متصل است و برای خرید اشتراک مستقل قابل استفاده نیست.",
+  "payment-pending": "یک پرداخت اشتراک هنوز در جریان است. برای جلوگیری از دوبار پرداخت، تا مشخص‌شدن نتیجه همان تراکنش، پرداخت دیگری آغاز نمی‌شود."
 };
 
 function toman(value: number): string {
@@ -61,7 +62,6 @@ export default async function SubscribePage({ searchParams }: Props) {
       subscription &&
         subscription.status === "active" &&
         !subscription.restaurant_id &&
-        // eslint-disable-next-line react-hooks/purity -- server-render request-time expiry guard
         new Date(subscription.expires_at).getTime() > Date.now(),
     );
   }

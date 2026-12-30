@@ -1,6 +1,6 @@
 begin;
 
-select plan(30);
+select plan(31);
 
 select has_table('public', 'subscription_plans', 'subscription plans table exists');
 select has_table('public', 'subscription_coupons', 'subscription coupons table exists');
@@ -37,6 +37,17 @@ select ok(not has_function_privilege('authenticated', 'public.decide_subscriptio
 
 select has_table('public', 'subscription_reminder_jobs', 'subscription reminder queue exists');
 select ok((select relrowsecurity from pg_class where oid = 'public.subscription_reminder_jobs'::regclass), 'RLS is enabled on subscription reminder jobs');
+
+select ok(
+  exists (
+    select 1
+    from pg_indexes
+    where schemaname = 'public'
+      and tablename = 'subscription_payments'
+      and indexname = 'subscription_payments_one_open_per_user_idx'
+  ),
+  'Only one open payment per account is enforced by a partial unique index'
+);
 
 select * from finish();
 rollback;

@@ -64,6 +64,9 @@ export async function startSubscriptionCheckoutAction(formData: FormData): Promi
     if (message.includes("staff_account_cannot_purchase_subscription")) {
       redirect("/subscribe?error=staff-account");
     }
+    if (message.includes("subscription_payment_in_progress")) {
+      redirect("/subscribe?error=payment-pending");
+    }
     redirect("/subscribe?error=payment-intent");
   }
 
