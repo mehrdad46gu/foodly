@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { randomUUID } from "node:crypto";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { normalizePhoneNumber } from "@/lib/auth/phone";
@@ -166,16 +167,11 @@ export async function cancelStaffInvitationAction(formData: FormData): Promise<v
 
 export async function createPreparationStationAction(formData: FormData): Promise<void> {
   const name = formText(formData, "name");
-  const slug = formText(formData, "slug")
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  if (name.length < 2 || name.length > 60 || slug.length < 3 || slug.length > 50) {
+  if (name.length < 2 || name.length > 60) {
     redirect("/dashboard/staff?error=station-invalid");
   }
 
+  const slug = "station-" + randomUUID().slice(0, 8);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("create_preparation_station", {
     p_name: name,
