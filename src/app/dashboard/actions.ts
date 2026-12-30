@@ -18,7 +18,7 @@ export async function logoutAction(): Promise<void> {
   redirect("/login");
 }
 
-export async function revokeDeviceSessionAction(formData: FormData): Promise<void> {
+export async function revokeTrustedDeviceAction(formData: FormData): Promise<void> {
   const deviceId = String(formData.get("device_id") ?? "");
   if (!deviceId) redirect("/dashboard/devices?error=invalid-device");
 
@@ -26,9 +26,19 @@ export async function revokeDeviceSessionAction(formData: FormData): Promise<voi
   const { data: claimsData } = await supabase.auth.getClaims();
   const currentSessionId = String(claimsData?.claims?.session_id ?? "");
 
-  const { data: device, error: deviceError } = await supabase
+  const { data: currentSession, error: sessionError } = await supabase
     .from("device_sessions")
-    .select("id, session_id")
+    .select("trusted_device_id")
+    .eq("session_id", currentSessionId)
+    .maybeSingle();
+
+  if (sessionError || !currentSession?.trusted_device_id) {
+    redirect("/dashboard/devices?error=invalid-device");
+  }
+
+  const { data: device, error: deviceError } = await supabase
+    .from("trusted_devices")
+    .select("id")
     .eq("id", deviceId)
     .maybeSingle();
 
@@ -36,13 +46,13 @@ export async function revokeDeviceSessionAction(formData: FormData): Promise<voi
     redirect("/dashboard/devices?error=invalid-device");
   }
 
-  const { error } = await supabase.rpc("revoke_my_device_session_by_id", {
-    p_device_id: deviceId,
+  const { error } = await supabase.rpc("revoke_my_trusted_device", {
+    p_trusted_device_id: deviceId,
   });
 
   if (error) redirect("/dashboard/devices?error=revoke-failed");
 
-  if (device.session_id === currentSessionId) {
+  if (currentSession.trusted_device_id === deviceId) {
     await supabase.auth.signOut();
     redirect("/login");
   }
