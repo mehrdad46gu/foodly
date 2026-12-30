@@ -3,6 +3,9 @@ import Link from "next/link";
 import { getCurrentUserContext } from "@/lib/auth/context";
 import { logoutAction } from "./actions";
 
+// The authenticated workspace depends on the request cookies and Supabase session.
+export const dynamic = "force-dynamic";
+
 const roleNames: Record<string, string> = {
   manager: "مدیر رستوران",
   cashier: "صندوق‌دار",
