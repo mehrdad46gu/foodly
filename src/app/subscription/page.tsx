@@ -86,6 +86,7 @@ export default async function SubscriptionPage({ searchParams }: Props) {
   });
   const active =
     subscription?.status === "active" &&
+    // eslint-disable-next-line react-hooks/purity -- server-render request-time expiry guard
     new Date(subscription.expires_at).getTime() > Date.now();
 
   return (

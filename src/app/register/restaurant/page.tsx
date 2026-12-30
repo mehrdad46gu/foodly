@@ -28,6 +28,7 @@ export default async function RegisterRestaurantPage({ searchParams }: Props) {
     !subscription ||
     subscription.status !== "active" ||
     subscription.restaurant_id ||
+    // eslint-disable-next-line react-hooks/purity -- server-render request-time expiry guard
     new Date(subscription.expires_at).getTime() <= Date.now()
   ) {
     redirect("/subscribe?error=registration-not-available");

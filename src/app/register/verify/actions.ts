@@ -8,14 +8,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const FLOW_COOKIE = "foodly_signup_flow";
 const PHONE_COOKIE = "foodly_signup_phone";
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: 10 * 60,
-};
-
 export async function verifyRegistrationAction(formData: FormData): Promise<void> {
   const store = await cookies();
   const flow = store.get(FLOW_COOKIE)?.value;
