@@ -87,3 +87,11 @@ GitHub Actions همین کنترل‌ها را اجرا می‌کند و مرح�
 5. هیچ secret یا اطلاعات واقعی مشتری در مخزن Git قرار نمی‌گیرد.
 
 **توجه:** اعتبارسنجی CI به معنی راه‌اندازی سرویس میزبانی‌شده نیست. پیش از استفاده واقعی، پروژه Supabase، ارائه‌دهنده پیامک و متغیرهای محرمانه باید تنظیم و با شماره واقعی آزمایش شوند.
+
+
+## Current development status
+
+- Stage 1: Product baseline and specification — complete.
+- Stage 2: Next.js/Supabase foundation — complete.
+- Stage 3: Identity, tenancy, device controls and RLS — complete and CI-validated.
+- Stage 4: Subscription/payment/paid registration — implementation in progress on branch stage-4-subscriptions; external gateway, hosted Supabase and SMS setup are not yet live.

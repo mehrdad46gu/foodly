@@ -34,6 +34,7 @@ export default async function DashboardLayout({
 
           <nav aria-label="ناوبری پنل" className="flex flex-wrap items-center gap-2 text-xs font-semibold sm:gap-3">
             <Link href="/dashboard" className="rounded-full px-3 py-2 text-[#5e6971] hover:bg-[#fff3eb] hover:text-[#bd5b2e]">نمای کلی</Link>
+            {context.membership.role === "manager" && <Link href="/subscription" className="rounded-full px-3 py-2 text-[#5e6971] hover:bg-[#fff3eb] hover:text-[#bd5b2e]">اشتراک و فاکتورها</Link>}
             {context.membership.role === "manager" && (
               <Link href="/dashboard/staff" className="rounded-full px-3 py-2 text-[#5e6971] hover:bg-[#fff3eb] hover:text-[#bd5b2e]">کارکنان</Link>
             )}
