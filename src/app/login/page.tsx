@@ -7,7 +7,8 @@ type LoginPageProps = {
 };
 
 const errors: Record<string, string> = {
-  "invalid-input": "شماره تلفن یا ایمیل و رمز عبور را بررسی کنید.",
+  "invalid-input": "شماره تلفن یا ایمیل را بررسی کنید.",
+  "password-required": "این دستگاه قبلاً تأیید شده است؛ برای ورود رمز عبور لازم است.",
   credentials: "اطلاعات ورود صحیح نیست.",
   "device-limit": "این حساب هم‌اکنون روی پنج دستگاه فعال است. ابتدا یکی از نشست‌های قبلی را خارج کنید.",
   "otp-unavailable": "برای این حساب شماره تلفن تأییدشده‌ای در دسترس نیست. با پشتیبانی تماس پیامکی بگیرید.",
@@ -62,12 +63,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               name="password"
               type="password"
               autoComplete="current-password"
-              required
               maxLength={128}
-              placeholder="رمز عبور حساب"
+              placeholder="برای دستگاه تأییدشده"
               className="min-h-12 w-full rounded-xl border border-[#e7e0d7] bg-[#fffdfa] px-4 text-left text-sm outline-none transition focus:border-[#ef783d] focus:ring-4 focus:ring-[#ef783d]/10"
               dir="ltr"
             />
+            <p className="mt-2 text-[11px] leading-6 text-[#90989e]">
+              ورود از دستگاه جدید با کد پیامکی انجام می‌شود و به رمز عبور نیاز ندارد.
+            </p>
           </div>
           <button type="submit" className="min-h-12 w-full rounded-xl bg-[#ef783d] px-5 text-sm font-bold text-white transition hover:bg-[#dc672e]">
             ورود به Foodly
