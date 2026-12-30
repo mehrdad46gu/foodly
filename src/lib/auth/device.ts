@@ -94,10 +94,13 @@ export async function registerCurrentDevice(
   }
 
   const cookieStore = await cookies();
+  const existingCookieToken = cookieStore.get(TRUSTED_DEVICE_COOKIE)?.value;
   const token =
     suppliedToken ??
-    cookieStore.get(TRUSTED_DEVICE_COOKIE)?.value ??
-    createDeviceToken();
+    (existingCookieToken &&
+    (await isTrustedDeviceForUser(userId, existingCookieToken))
+      ? existingCookieToken
+      : createDeviceToken());
 
   let tokenHash: string;
   try {
