@@ -62,6 +62,7 @@ export default async function SubscribePage({ searchParams }: Props) {
       subscription &&
         subscription.status === "active" &&
         !subscription.restaurant_id &&
+        // eslint-disable-next-line react-hooks/purity -- authoritative expiry is rechecked by the server action and database RPC
         new Date(subscription.expires_at).getTime() > Date.now(),
     );
   }
