@@ -85,7 +85,7 @@ export function PublicMenu({ data }: PublicMenuProps) {
                   {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-40 w-full object-cover sm:h-44" /> : <div className={"grid h-32 place-items-center text-3xl " + (dark ? "bg-white/5 text-white/20" : "bg-[#f5eee5] text-[#d3a17e]")}>✳</div>}
                   <div className="p-4"><div className="flex items-start justify-between gap-2"><h3 className="text-sm font-black">{item.name}</h3>{!item.is_available && <span className="shrink-0 rounded-full bg-[#f4e8e2] px-2 py-1 text-[9px] font-bold text-[#a75d43]">ناموجود</span>}</div>
                     {item.description && <p className={"mt-2 min-h-10 text-[11px] leading-6 " + muted}>{item.description}</p>}
-                    <div className="mt-4 flex items-center justify-between border-t border-current/10 pt-3"><strong className={"text-xs " + accent}>{price(Number(item.price_toman))}</strong><span className={"text-[10px] " + muted}>{item.is_available ? "آماده سفارش در محل" : "فعلاً قابل سفارش نیست"}</span></div>
+                    <div className="mt-4 flex items-center justify-between border-t border-current/10 pt-3"><strong className={"text-xs " + accent}>{price(Number(item.price_toman))}</strong><span className={"text-[10px] " + muted}>{item.is_available ? "موجود" : "فعلاً قابل سفارش نیست"}</span></div>
                   </div>
                 </article>)}
               </div>

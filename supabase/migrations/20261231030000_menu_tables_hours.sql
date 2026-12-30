@@ -288,7 +288,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $reorder$
 declare
   v_restaurant_id uuid;
   v_current_order integer;
@@ -345,7 +345,7 @@ begin
 
   return true;
 end;
-$;
+$reorder$;
 
 create or replace function public.set_dining_table_active(
   p_table_id uuid,
