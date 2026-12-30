@@ -208,5 +208,6 @@ select is(
   'Manager A sees only their own security events'
 );
 
+reset role;
 select * from finish();
 rollback;
