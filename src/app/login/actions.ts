@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   clearLoginFailures,
   findVerifiedPhoneForIdentifier,
+  findVerifiedUserForIdentifier,
   hashRateLimitValue,
   loginRequiresOtp,
   recordLoginFailure,
@@ -15,7 +16,11 @@ import {
   normalizePhoneNumber,
   isStrongPassword,
 } from "@/lib/auth/phone";
-import { registerCurrentDevice } from "@/lib/auth/device";
+import {
+  isTrustedDeviceForUser,
+  registerCurrentDevice,
+  TRUSTED_DEVICE_COOKIE,
+} from "@/lib/auth/device";
 
 const COOKIE_PREFIX = "foodly_auth_";
 const COOKIE_OPTIONS = {
@@ -66,7 +71,7 @@ export async function loginAction(formData: FormData): Promise<void> {
   const password = String(formData.get("password") ?? "");
   const identifier = normalizeLoginIdentifier(rawIdentifier);
 
-  if (!identifier || password.length < 1 || password.length > 128) {
+  if (!identifier || password.length > 128) {
     redirect("/login?error=invalid-input");
   }
 
@@ -83,11 +88,22 @@ export async function loginAction(formData: FormData): Promise<void> {
     redirect("/login?error=security-config");
   }
 
-  if (otpRequired) {
-    const phone = await findVerifiedPhoneForIdentifier(identifier);
+  const account = await findVerifiedUserForIdentifier(identifier);
+  const cookieStore = await cookies();
+  const deviceToken = cookieStore.get(TRUSTED_DEVICE_COOKIE)?.value;
+  const deviceTrusted =
+    Boolean(account && deviceToken) &&
+    (await isTrustedDeviceForUser(account!.userId, deviceToken!));
+
+  // New browsers/devices authenticate with SMS OTP and do not need a password.
+  // Password authentication is available only after this device has been trusted.
+  if (otpRequired || !deviceTrusted) {
+    const phone = account?.phone ?? (await findVerifiedPhoneForIdentifier(identifier));
     if (!phone) redirect("/login?error=otp-unavailable");
     await startSmsOtp("login", phone, identifierHash);
   }
+
+  if (!password) redirect("/login?error=password-required");
 
   const supabase = await createSupabaseServerClient();
   const credentials =
@@ -114,7 +130,7 @@ export async function loginAction(formData: FormData): Promise<void> {
     redirect("/login?error=credentials");
   }
 
-  const registered = await registerCurrentDevice(supabase);
+  const registered = await registerCurrentDevice(supabase, deviceToken);
   if (!registered) {
     await supabase.auth.signOut();
     redirect("/login?error=device-limit");
