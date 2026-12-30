@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: foodly-ci-${{ github.ref }}
@@ -29,13 +29,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+      - name: Install locked dependencies
+        run: npm ci
 
       - name: Run ESLint
         run: npm run lint
@@ -46,21 +41,25 @@ jobs:
       - name: Build production app
         run: npm run build
 
-      - name: Save the initial npm lockfile
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          if git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            echo "The npm lockfile is already tracked."
-            exit 0
-          fi
+  database:
+    name: Validate migrations and database security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
 
-          if [ ! -f package-lock.json ]; then
-            echo "npm did not create package-lock.json; skipping."
-            exit 0
-          fi
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "chore: add reproducible npm lockfile [skip ci]"
-          git push
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^2
+
+      - name: Start local Supabase services
+        run: supabase start --exclude studio,edge-runtime,storage-api,imgproxy,logflare,vector,realtime,supavisor
+
+      - name: Rebuild local database from migrations
+        run: supabase db reset --local --no-seed
+
+      - name: Run PostgreSQL security tests
+        run: supabase test db --local
