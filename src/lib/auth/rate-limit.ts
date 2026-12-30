@@ -60,16 +60,23 @@ export async function clearLoginFailures(identifierHash: string): Promise<void> 
 export async function findVerifiedPhoneForIdentifier(
   identifier: { kind: "email" | "phone"; value: string },
 ): Promise<string | null> {
-  if (identifier.kind === "phone") return identifier.value;
-
   const admin = createSupabaseAdminClient();
+  const column = identifier.kind === "email" ? "email" : "phone_e164";
   const { data, error } = await admin
     .from("profiles")
-    .select("phone_e164, phone_verified_at")
-    .eq("email", identifier.value)
+    .select("phone_e164, phone_verified_at, account_status")
+    .eq(column, identifier.value)
     .maybeSingle();
 
-  if (error || !data?.phone_e164 || !data.phone_verified_at) return null;
+  if (
+    error ||
+    !data?.phone_e164 ||
+    !data.phone_verified_at ||
+    data.account_status !== "active"
+  ) {
+    return null;
+  }
+
   return data.phone_e164;
 }
 
