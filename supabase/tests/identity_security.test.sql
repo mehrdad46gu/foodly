@@ -1,12 +1,13 @@
 begin;
 
-select plan(21);
+select plan(23);
 
 select has_table('public', 'profiles', 'profiles table exists');
 select has_table('public', 'restaurants', 'restaurants table exists');
 select has_table('public', 'restaurant_members', 'restaurant membership table exists');
 select has_table('public', 'device_sessions', 'device sessions table exists');
 select has_table('public', 'staff_invitations', 'staff invitations table exists');
+select has_view('public', 'active_staff_invitations', 'active staff invitation view exists');
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.profiles'::regclass),
@@ -93,6 +94,14 @@ select ok(
     'EXECUTE'
   ),
   'An authenticated user can redeem a valid staff invitation'
+);
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.current_user_has_permission(uuid,text)',
+    'EXECUTE'
+  ),
+  'Authenticated feature modules can check their effective permission'
 );
 
 select * from finish();
