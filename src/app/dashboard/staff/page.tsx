@@ -101,7 +101,7 @@ export default async function StaffPage({ searchParams }: StaffPageProps) {
       .eq("restaurant_id", restaurant.id)
       .order("created_at", { ascending: true }),
     supabase
-      .from("staff_invitations")
+      .from("active_staff_invitations")
       .select("id, phone_e164, full_name, role, station_id, status, expires_at, created_at")
       .eq("restaurant_id", restaurant.id)
       .order("created_at", { ascending: false }),
@@ -125,11 +125,8 @@ export default async function StaffPage({ searchParams }: StaffPageProps) {
   const profiles = profilesResult.data ?? [];
   const overrides = overridesResult.data ?? [];
   const activeMembersCount = members.filter((member) => member.status !== "removed").length;
-  const pendingInvitationsCount = invitations.filter(
-    (invitation) =>
-      invitation.status === "pending" &&
-      new Date(invitation.expires_at).getTime() > Date.now(),
-  ).length;
+  // The database view excludes expired invitations using PostgreSQL now().
+  const pendingInvitationsCount = invitations.length;
   const reservedSeats = activeMembersCount + pendingInvitationsCount;
   const restaurantActive = restaurant.status === "active";
 
