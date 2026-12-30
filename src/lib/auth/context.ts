@@ -4,9 +4,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export async function getCurrentUserContext() {
   const supabase = await createSupabaseServerClient();
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub;
+  const claims = claimsData?.claims;
+  const userId = claims?.sub;
 
-  if (claimsError || typeof userId !== "string") {
+  if (claimsError || typeof userId !== "string" || !claims) {
     redirect("/login?error=session-expired");
   }
 
@@ -49,7 +50,7 @@ export async function getCurrentUserContext() {
   return {
     supabase,
     userId,
-    sessionId: String(claimsData.claims.session_id ?? ""),
+    sessionId: String(claims.session_id ?? ""),
     membership,
     restaurant,
     profile,
