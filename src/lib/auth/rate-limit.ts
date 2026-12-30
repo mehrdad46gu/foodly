@@ -72,3 +72,28 @@ export async function findVerifiedPhoneForIdentifier(
   if (error || !data?.phone_e164 || !data.phone_verified_at) return null;
   return data.phone_e164;
 }
+
+
+export async function findVerifiedUserForIdentifier(
+  identifier: { kind: "email" | "phone"; value: string },
+): Promise<{ userId: string; phone: string } | null> {
+  const admin = createSupabaseAdminClient();
+  const column = identifier.kind === "email" ? "email" : "phone_e164";
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, phone_e164, phone_verified_at, account_status")
+    .eq(column, identifier.value)
+    .maybeSingle();
+
+  if (
+    error ||
+    !data?.id ||
+    !data.phone_e164 ||
+    !data.phone_verified_at ||
+    data.account_status !== "active"
+  ) {
+    return null;
+  }
+
+  return { userId: data.id, phone: data.phone_e164 };
+}
