@@ -718,7 +718,7 @@ begin
     raise exception 'not_authorized' using errcode = '42501';
   end if;
 
-  if p_gateway_code not in (100, 101)
+  if p_gateway_code is null or p_gateway_code not in (100, 101)
     or nullif(trim(p_ref_id), '') is null
     or trim(p_ref_id) !~ '^[0-9]{1,32}$' then
     raise exception 'gateway_verification_not_successful' using errcode = '22023';
