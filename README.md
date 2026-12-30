@@ -6,23 +6,50 @@ Foodly به رستوران‌ها امکان می‌دهد منو و میزها 
 
 ## وضعیت پروژه
 
-پروژه در مرحله تثبیت مبنا و آماده‌سازی اسکلت فنی است. مخزن در حال حاضر شامل مستندات پایه محصول و معماری است؛ هنوز نباید آن را یک برنامه اجرایی آماده استفاده دانست.
+اسکلت فنی اولیه در حال پیاده‌سازی است. صفحه معرفی فارسی و راست‌چین، تنظیمات Next.js، Tailwind CSS، کلاینت‌های Supabase و کنترل کیفیت GitHub به مخزن اضافه شده‌اند. تأیید نهایی مرحله دوم به موفقیت GitHub Actions وابسته است.
 
 ## مستندات
 
-- [مشخصات محصول](docs/PRODUCT_SPEC.md)
-- [معماری فنی](docs/ARCHITECTURE.md)
-- [نقشه راه توسعه](docs/ROADMAP.md)
-- [دفتر تصمیم‌ها و موارد باز](docs/DECISIONS.md)
+- مشخصات محصول: docs/PRODUCT_SPEC.md
+- معماری فنی: docs/ARCHITECTURE.md
+- نقشه راه توسعه: docs/ROADMAP.md
+- دفتر تصمیم‌ها و موارد باز: docs/DECISIONS.md
+- گزارش مرحله دوم و راه‌اندازی: docs/PHASE_2.md
 
-## فناوری پایه
+## فناوری
 
-- Next.js App Router
-- TypeScript
-- Tailwind CSS
-- Supabase (PostgreSQL، Auth و Storage)
+- Next.js 16.5.3 و App Router
+- React 19.3.1
+- TypeScript 6.0.2
+- Tailwind CSS 4.3.5
+- Supabase JS و SSR
 
-نسخه دقیق وابستگی‌ها هنگام ساخت اسکلت فنی انتخاب و در lockfile تثبیت می‌شود.
+نسخه‌های مستقیم وابستگی‌ها به‌صورت دقیق در package.json ثبت شده‌اند. فایل package-lock.json در اولین اجرای موفق CI تولید و به مخزن اضافه می‌شود.
+
+## اجرای محلی
+
+نیازمندی: Node.js نسخه 22.20.0 یا جدیدتر سازگار با engines در package.json.
+
+1. نسخه Node را انتخاب کنید.
+2. npm install
+3. فایل .env.example را به .env.local کپی کنید.
+4. npm run dev
+5. نشانی http://localhost:3000 را باز کنید.
+
+برای اتصال Supabase، مقدارهای زیر را در فایل محلی .env.local تنظیم کنید:
+
+- NEXT_PUBLIC_SUPABASE_URL
+- NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+
+هیچ کلید محرمانه یا Service Role نباید به متغیرهای عمومی یا مخزن Git اضافه شود.
+
+## کنترل کیفیت
+
+- npm run lint
+- npm run typecheck
+- npm run build
+
+یا همه را با یک فرمان اجرا کنید: npm run check
 
 ## اصول توسعه
 
@@ -33,6 +60,4 @@ Foodly به رستوران‌ها امکان می‌دهد منو و میزها 
 5. هر مرحله باید build و آزمون‌های قابل بررسی داشته باشد.
 6. هیچ secret یا اطلاعات واقعی مشتری در Git ثبت نشود.
 
-## شروع توسعه
-
-برای ترتیب کار و معیار پایان هر مرحله، [نقشه راه](docs/ROADMAP.md) را بخوانید.
+برای ترتیب کار و معیار پایان هر مرحله، docs/ROADMAP.md را بخوانید.
