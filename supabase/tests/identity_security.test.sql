@@ -1,11 +1,12 @@
 begin;
 
-select plan(24);
+select plan(30);
 
 select has_table('public', 'profiles', 'profiles table exists');
 select has_table('public', 'restaurants', 'restaurants table exists');
 select has_table('public', 'restaurant_members', 'restaurant membership table exists');
 select has_table('public', 'device_sessions', 'device sessions table exists');
+select has_table('public', 'trusted_devices', 'trusted devices table exists');
 select has_table('public', 'staff_invitations', 'staff invitations table exists');
 select has_view('public', 'active_staff_invitations', 'active staff invitation view exists');
 
@@ -28,6 +29,10 @@ select ok(
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.device_sessions'::regclass),
   'RLS is enabled on device_sessions'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.trusted_devices'::regclass),
+  'RLS is enabled on trusted_devices'
 );
 
 select ok(
@@ -102,6 +107,38 @@ select ok(
     'EXECUTE'
   ),
   'Authenticated feature modules can check their effective permission'
+);
+select ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.register_trusted_device_session(uuid,uuid,text,text,text)',
+    'EXECUTE'
+  ),
+  'Browser sessions cannot directly register a new trusted device'
+);
+select ok(
+  has_function_privilege(
+    'service_role',
+    'public.register_trusted_device_session(uuid,uuid,text,text,text)',
+    'EXECUTE'
+  ),
+  'Trusted device registration is limited to server-side service role'
+);
+select ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.register_current_device(text,text)',
+    'EXECUTE'
+  ),
+  'Legacy direct device registration is disabled'
+);
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.revoke_my_trusted_device(uuid)',
+    'EXECUTE'
+  ),
+  'A user can revoke their own trusted device'
 );
 
 select * from finish();
