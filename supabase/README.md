@@ -28,6 +28,7 @@ Create a Supabase project for Foodly, then set the following values in the deplo
 - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY — publishable client key
 - SUPABASE_SERVICE_ROLE_KEY — server-only service role secret
 - AUTH_RATE_LIMIT_SECRET — random server-only secret, at least 32 characters
+- DEVICE_TOKEN_SECRET — random server-only secret, at least 32 characters
 
 Never commit .env.local or any real credential. Never expose SUPABASE_SERVICE_ROLE_KEY or AUTH_RATE_LIMIT_SECRET with a NEXT_PUBLIC_ prefix.
 
@@ -54,3 +55,8 @@ The final provider and sender-ID choice is still an external integration decisio
 ## Stage 3 boundary
 
 The identity schema and server-side flows are in the repository. The hosted Supabase project has not yet been provisioned or connected. Restaurant manager provisioning must be called only after the subscription payment is verified by the server in Stage 4.
+
+
+## Trusted-device policy
+
+A browser without a valid trusted-device cookie must verify its phone with SMS OTP on first sign-in. It does not need a password for that first device verification. After successful verification, the server issues an HttpOnly cookie containing a random opaque token. The database stores only its HMAC using DEVICE_TOKEN_SECRET. Later logins from the trusted browser require the account password. Each account can trust at most five devices; revoking a device also revokes all sessions associated with it.
