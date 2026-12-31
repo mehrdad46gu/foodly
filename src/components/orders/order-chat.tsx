@@ -50,6 +50,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
   const [sending, setSending] = useState(false);
   const [selectedThread, setSelectedThread] = useState(focusItemId ?? "general");
   const inFlight = useRef(false);
+  const hasChat = useRef(false);
   const pendingMessage = useRef<{ body: string; id: string } | null>(null);
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
     }
 
     inFlight.current = true;
-    setLoading((current) => current || chat === null);
+    setLoading((current) => current || !hasChat.current);
     try {
       const response = await fetch("/api/orders/chat", {
         method: "POST",
@@ -89,6 +90,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
         return;
       }
       setChat(result.chat);
+      hasChat.current = true;
       setError("");
     } catch {
       setError("ارتباط با گفت‌وگو برقرار نشد. اینترنت را بررسی کنید.");
@@ -96,7 +98,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
       inFlight.current = false;
       setLoading(false);
     }
-  }, [chat, customerToken, orderId, mode, tokenReady]);
+  }, [customerToken, orderId, mode, tokenReady]);
 
   useEffect(() => {
     if (!open || !tokenReady || (mode === "customer" && !customerToken)) return;
@@ -112,7 +114,13 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
   );
   const isGeneral = mode !== "station" && !focusItemId && selectedThread === "general";
   const messages = isGeneral ? (chat?.general ?? []) : (selectedItem?.messages ?? []);
-  const canSend = Boolean(chat?.can_send && (isGeneral || (selectedItem && chat?.order_status !== "registered")));
+  const canSend = Boolean(chat?.can_send && (isGeneral || (selectedItem && chat.order_status !== "registered")));
+  const tokenMissing = mode === "customer" && tokenReady && !customerToken;
+  const sendClosedText = chat?.order_status === "registered" && !isGeneral
+    ? "گفت‌وگوی اختصاصی غذا پس از تأیید سفارش توسط صندوق فعال می‌شود."
+    : chat?.order_status === "delivered" && !chat.can_send
+      ? "مهلت ۲۴ساعتهٔ گفت‌وگو به پایان رسیده است. پیام‌های قبلی همچنان قابل مشاهده‌اند."
+      : "ارسال پیام برای این سفارش بسته است. تاریخچهٔ قبلی همچنان قابل مشاهده است."
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -198,6 +206,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
       </div>}
 
       {!tokenReady && <p className="py-5 text-center text-xs text-[#8b9499]">در حال آماده‌سازی گفت‌وگو...</p>}
+      {tokenMissing && <p role="alert" className="py-5 text-center text-xs leading-6 text-[#a64c2a]">کد پیگیری این سفارش در این مرورگر پیدا نشد؛ گفت‌وگو در این دستگاه در دسترس نیست.</p>}
       {loading && !chat && <p className="py-5 text-center text-xs text-[#8b9499]">در حال دریافت پیام‌ها...</p>}
       {error && <p role="alert" className="mb-3 rounded-xl bg-[#fff0e9] p-3 text-[11px] leading-6 text-[#a64c2a]">{error}</p>}
 
@@ -221,7 +230,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
           })}
         </div>
 
-        {chat.can_send ? <form onSubmit={sendMessage} className="mt-3 space-y-2">
+        {canSend ? <form onSubmit={sendMessage} className="mt-3 space-y-2">
           <label className="sr-only" htmlFor={panelId + "-input"}>متن پیام</label>
           <textarea
             id={panelId + "-input"}
@@ -242,7 +251,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
             </button>
           </div>
           <p className="text-[9px] leading-5 text-[#9aa1a4]">گفت‌وگو فقط داخل Foodly است و پیامکی ارسال نمی‌شود.</p>
-        </form> : <p className="mt-3 rounded-xl bg-[#f7f4ef] p-3 text-center text-[10px] leading-6 text-[#858e92]">مهلت گفت‌وگو به پایان رسیده است. پیام‌های قبلی همچنان قابل مشاهده‌اند.</p>}
+        </form> : <p className="mt-3 rounded-xl bg-[#f7f4ef] p-3 text-center text-[10px] leading-6 text-[#858e92]">{sendClosedText}</p>}
       </>}
     </div>}
   </section>;
