@@ -65,11 +65,17 @@ values (
   'active', now() - interval '1 day', now() + interval '30 days'
 );
 
-insert into public.device_sessions (user_id, session_id, device_name, user_agent)
+insert into public.trusted_devices (id, user_id, token_hash, device_name, user_agent)
 values
-('60000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001','manager device','test'),
-('60000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','station A device','test'),
-('60000000-0000-4000-8000-000000000003','62000000-0000-4000-8000-000000000003','station B device','test');
+('62500000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001',repeat('a',64),'manager device','test'),
+('62500000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002',repeat('b',64),'station A device','test'),
+('62500000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000003',repeat('c',64),'station B device','test');
+
+insert into public.device_sessions (user_id, session_id, trusted_device_id, device_name, user_agent)
+values
+('60000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001','62500000-0000-4000-8000-000000000001','manager device','test'),
+('60000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','62500000-0000-4000-8000-000000000002','station A device','test'),
+('60000000-0000-4000-8000-000000000003','62000000-0000-4000-8000-000000000003','62500000-0000-4000-8000-000000000003','station B device','test');
 
 insert into public.restaurant_settings (restaurant_id, ordering_enabled, public_menu_enabled)
 values ('61000000-0000-4000-8000-000000000001', true, true)
