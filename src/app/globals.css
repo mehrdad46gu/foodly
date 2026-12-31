@@ -48,3 +48,26 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .qr-card img { width: 42mm !important; height: 42mm !important; }
   .qr-card a { color: #111 !important; }
 }
+
+
+@media print {
+  .report-print-heading {
+    display: block !important;
+    margin-bottom: 8mm !important;
+    color: #111 !important;
+  }
+  .report-print-heading h1 {
+    font-size: 22pt !important;
+  }
+  .report-print-heading p {
+    color: #444 !important;
+  }
+  .reports-print-root section,
+  .reports-print-root article {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+  .reports-print-root {
+    color: #111 !important;
+  }
+}
