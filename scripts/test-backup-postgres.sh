@@ -156,9 +156,59 @@ export GITHUB_REPOSITORY="mehrdad46gu/foodly"
 export GITHUB_STEP_SUMMARY="$test_dir/step-summary.md"
 
 cd "$test_dir"
-bash "$repo_root/scripts/backup-postgres.sh"
+bash "$repo_root/scripts/backup-postgres.sh" > "$test_dir/script.stdout" 2> "$test_dir/script.stderr"
 
-[[ "$(grep -c '^RUN$' "$MOCK_SUPABASE_RUNS")" == "3" ]] || {
+if grep -Fq "Target: mocked remote database" "$test_dir/script.stdout" "$test_dir/script.stderr"; then
+  echo "Supabase CLI target output leaked into the public job log." >&2
+  exit 50
+fi
+if grep -Fq "$SUPABASE_DB_URL" "$test_dir/script.stdout" "$test_dir/script.stderr"; then
+  echo "The database connection URI leaked into the public job log." >&2
+  exit 50
+fi
+
+grep -Fqx -- "--role-only" "$MOCK_SUPABASE_ARGS"
+grep -Fqx -- "--data-only" "$MOCK_SUPABASE_ARGS"
+grep -Fqx -- "--use-copy" "$MOCK_SUPABASE_ARGS"
+
+[[ "$(grep -c '^RUN
+  echo "Expected exactly three Supabase CLI dump operations." >&2
+  exit 51
+}
+
+uploaded_object="$(cat "$MOCK_S3_OBJECT")"
+[[ -s "$uploaded_object" ]] || {
+  echo "Encrypted object was not stored in the mock S3 destination." >&2
+  exit 52
+}
+
+if grep -aFq "MOCK_APPLICATION_ROW" "$uploaded_object"; then
+  echo "Plaintext SQL data was found in the uploaded object." >&2
+  exit 53
+fi
+
+age --decrypt \
+  --identity "$test_dir/age-identity.txt" \
+  --output "$test_dir/decrypted-archive.tar.gz" \
+  "$uploaded_object"
+
+mkdir "$test_dir/restored"
+tar -xzf "$test_dir/decrypted-archive.tar.gz" -C "$test_dir/restored"
+
+(
+  cd "$test_dir/restored"
+  sha256sum --check SHA256SUMS
+  grep -Fq "MOCK_ROLE_DEFINITION" roles.sql
+  grep -Fq "MOCK_APPLICATION_SCHEMA" schema.sql
+  grep -Fq "MOCK_APPLICATION_ROW" data.sql
+  grep -Fq "Supabase CLI excludes managed auth and storage schemas" manifest.json
+)
+
+grep -Fq "uploaded and size-verified" "$GITHUB_STEP_SUMMARY"
+grep -Fq "managed Auth/Storage schemas" "$GITHUB_STEP_SUMMARY"
+
+echo "Mocked PostgreSQL export → age encryption → S3 upload → HEAD verification → decrypt/checksum round-trip passed."
+ "$MOCK_SUPABASE_RUNS")" == "3" ]] || {
   echo "Expected exactly three Supabase CLI dump operations." >&2
   exit 51
 }
