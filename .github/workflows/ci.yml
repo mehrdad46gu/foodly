@@ -56,7 +56,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y age
-          bash -n scripts/backup-postgres.sh scripts/test-backup-archive.sh scripts/test-backup-postgres.sh
+          bash -n scripts/backup-postgres.sh
+          bash -n scripts/test-backup-archive.sh
+          bash -n scripts/test-backup-postgres.sh
           bash scripts/test-backup-archive.sh
           bash scripts/test-backup-postgres.sh
 
