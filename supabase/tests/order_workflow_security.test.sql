@@ -329,6 +329,9 @@ select is(
   'A delivered order starts the configured table release period'
 );
 
+-- Reservation fixtures are created with the service role; the assertions below
+-- continue under the authenticated manager session.
+set local role service_role;
 insert into public.table_reservations (
   id, restaurant_id, table_id, customer_name, phone_e164,
   starts_at, ends_at, created_by
@@ -343,6 +346,11 @@ values (
   now() + interval '1 hour',
   '60000000-0000-4000-8000-000000000001'
 );
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.role','authenticated',true);
 
 select is(
   (
