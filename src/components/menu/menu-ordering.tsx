@@ -248,26 +248,32 @@ export function MenuOrdering({
 
   function changeNote(lineId: string, note: string) {
     const normalizedNote = note.trim();
-    setCart((current) => {
-      const target = current.find((line) => line.lineId === lineId);
-      if (!target) return current;
+    const target = cart.find((line) => line.lineId === lineId);
+    const duplicate = target && cart.find((line) =>
+      line.lineId !== lineId &&
+      line.itemId === target.itemId &&
+      line.note.trim() === normalizedNote
+    );
 
-      const duplicate = current.find((line) =>
+    if (target && duplicate && duplicate.quantity + target.quantity > 50) {
+      setError("برای یک غذا با یک یادداشت، حداکثر تعداد ۵۰ است.");
+      return;
+    }
+
+    setCart((current) => {
+      const currentTarget = current.find((line) => line.lineId === lineId);
+      if (!currentTarget) return current;
+      const currentDuplicate = current.find((line) =>
         line.lineId !== lineId &&
-        line.itemId === target.itemId &&
+        line.itemId === currentTarget.itemId &&
         line.note.trim() === normalizedNote
       );
 
-      if (duplicate) {
-        const mergedQuantity = duplicate.quantity + target.quantity;
-        if (mergedQuantity > 50) {
-          setError("برای یک غذا با یک یادداشت، حداکثر تعداد ۵۰ است.");
-          return current;
-        }
+      if (currentDuplicate && currentDuplicate.quantity + currentTarget.quantity <= 50) {
         return current
           .filter((line) => line.lineId !== lineId)
-          .map((line) => line.lineId === duplicate.lineId
-            ? { ...line, quantity: mergedQuantity, note: normalizedNote }
+          .map((line) => line.lineId === currentDuplicate.lineId
+            ? { ...line, quantity: line.quantity + currentTarget.quantity, note: normalizedNote }
             : line);
       }
 
