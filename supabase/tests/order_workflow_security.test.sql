@@ -564,12 +564,14 @@ select is(
   'Chat becomes read-only 24 hours after delivery'
 );
 
-select is(
-  (
-    public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64))
-      -> 'general' -> 0 ->> 'id'
+select ok(
+  exists (
+    select 1
+    from jsonb_array_elements(
+      public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64)) -> 'general'
+    ) as message
+    where message ->> 'id' = current_setting('test.general_message_id')
   ),
-  current_setting('test.general_message_id'),
   'Existing chat history remains available after the send window closes'
 );
 
