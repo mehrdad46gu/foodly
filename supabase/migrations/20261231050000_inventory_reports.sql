@@ -665,7 +665,7 @@ begin
     ),
     'daily_sales', (
       select coalesce(jsonb_agg(jsonb_build_object(
-        'date', d.day,
+        'date', d.day::date,
         'sales_toman', coalesce(s.sales_toman, 0),
         'delivered_orders', coalesce(s.delivered_orders, 0)
       ) order by d.day), '[]'::jsonb)
@@ -855,7 +855,7 @@ begin
     ),
     'daily', (
       select coalesce(jsonb_agg(jsonb_build_object(
-        'date', d.day,
+        'date', d.day::date,
         'sales_toman', coalesce(s.sales_toman, 0),
         'cost_of_goods_toman', coalesce(s.cogs_toman, 0),
         'expenses_toman', coalesce(e.expenses_toman, 0),
