@@ -192,6 +192,10 @@ export function CentralReviewModeration({
 
   function runAction(action: "start_review" | "dismiss_reports" | "hide_review" | "restore_review") {
     if (!selectedCase) return;
+    if (initialError) {
+      setActionError("برای تصمیم‌گیری باید جزئیات کامل پرونده بارگذاری شده باشد.");
+      return;
+    }
     const cleanReason = reason.trim();
     if (cleanReason.length < 4 || cleanReason.length > 1000) {
       setActionError("دلیل تصمیم باید بین ۴ تا ۱۰۰۰ نویسه باشد.");
@@ -512,24 +516,24 @@ export function CentralReviewModeration({
                   {actionError && <p role="alert" className="mt-3 rounded-lg bg-[#fff0ea] px-3 py-2 text-[10px] leading-5 text-[#a54c2f]">{actionError}</p>}
                   <div className="mt-4 flex flex-wrap gap-2">
                     {(selectedCase.caseStatus === "pending") && (
-                      <button type="button" disabled={isPending || reason.trim().length < 4} onClick={() => runAction("start_review")} className="min-h-10 rounded-xl bg-[#2b4658] px-3.5 text-[10px] font-bold text-white transition hover:bg-[#385c73] disabled:cursor-not-allowed disabled:opacity-40">
+                      <button type="button" disabled={isPending || initialError || reason.trim().length < 4} onClick={() => runAction("start_review")} className="min-h-10 rounded-xl bg-[#2b4658] px-3.5 text-[10px] font-bold text-white transition hover:bg-[#385c73] disabled:cursor-not-allowed disabled:opacity-40">
                         شروع بررسی
                       </button>
                     )}
                     {(selectedCase.caseStatus === "pending" || selectedCase.caseStatus === "in_review") && (
                       <>
-                        <button type="button" disabled={isPending || reason.trim().length < 4} onClick={() => runAction("dismiss_reports")} className="min-h-10 rounded-xl border border-[#dedbd4] bg-white px-3.5 text-[10px] font-bold text-[#657077] transition hover:bg-[#f1efea] disabled:cursor-not-allowed disabled:opacity-40">
+                        <button type="button" disabled={isPending || initialError || reason.trim().length < 4} onClick={() => runAction("dismiss_reports")} className="min-h-10 rounded-xl border border-[#dedbd4] bg-white px-3.5 text-[10px] font-bold text-[#657077] transition hover:bg-[#f1efea] disabled:cursor-not-allowed disabled:opacity-40">
                           رد گزارش‌ها
                         </button>
                         {selectedCase.visibilityStatus === "visible" && (
-                          <button type="button" disabled={isPending || reason.trim().length < 4} onClick={() => runAction("hide_review")} className="min-h-10 rounded-xl bg-[#b9573c] px-3.5 text-[10px] font-bold text-white transition hover:bg-[#9e482f] disabled:cursor-not-allowed disabled:opacity-40">
+                          <button type="button" disabled={isPending || initialError || reason.trim().length < 4} onClick={() => runAction("hide_review")} className="min-h-10 rounded-xl bg-[#b9573c] px-3.5 text-[10px] font-bold text-white transition hover:bg-[#9e482f] disabled:cursor-not-allowed disabled:opacity-40">
                             پنهان‌کردن نظر
                           </button>
                         )}
                       </>
                     )}
                     {selectedCase.visibilityStatus === "hidden" && (
-                      <button type="button" disabled={isPending || reason.trim().length < 4} onClick={() => runAction("restore_review")} className="min-h-10 rounded-xl bg-[#47775b] px-3.5 text-[10px] font-bold text-white transition hover:bg-[#386349] disabled:cursor-not-allowed disabled:opacity-40">
+                      <button type="button" disabled={isPending || initialError || reason.trim().length < 4} onClick={() => runAction("restore_review")} className="min-h-10 rounded-xl bg-[#47775b] px-3.5 text-[10px] font-bold text-white transition hover:bg-[#386349] disabled:cursor-not-allowed disabled:opacity-40">
                         بازگرداندن نمایش عمومی
                       </button>
                     )}
