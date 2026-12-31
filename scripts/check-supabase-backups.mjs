@@ -25,23 +25,63 @@ export function evaluateBackupStatus(payload, options = {}) {
   if (
     !payload ||
     typeof payload.region !== "string" ||
+    payload.region.trim().length === 0 ||
     typeof payload.walg_enabled !== "boolean" ||
     typeof payload.pitr_enabled !== "boolean" ||
     !Array.isArray(payload.backups) ||
     !payload.physical_backup_data ||
-    typeof payload.physical_backup_data !== "object"
+    typeof payload.physical_backup_data !== "object" ||
+    Array.isArray(payload.physical_backup_data)
   ) {
     throw new Error("Supabase returned an incomplete backup status response.");
   }
 
+  const physicalBackupData = payload.physical_backup_data;
+  if (
+    !Number.isSafeInteger(physicalBackupData.earliest_physical_backup_date_unix) ||
+    !Number.isSafeInteger(physicalBackupData.latest_physical_backup_date_unix)
+  ) {
+    throw new Error("Supabase returned invalid physical backup metadata.");
+  }
+
+  const allowedStatuses = new Set([
+    "COMPLETED",
+    "FAILED",
+    "PENDING",
+    "REMOVED",
+    "ARCHIVED",
+    "CANCELLED",
+  ]);
+
+  for (const [index, item] of payload.backups.entries()) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      throw new Error("Supabase returned an invalid backup record at index " + index + ".");
+    }
+    if (!Number.isSafeInteger(item.id)) {
+      throw new Error("Supabase returned an invalid backup ID at index " + index + ".");
+    }
+    if (typeof item.status !== "string" || !allowedStatuses.has(item.status)) {
+      throw new Error("Supabase returned an unknown backup status at index " + index + ".");
+    }
+    if (typeof item.is_physical_backup !== "boolean") {
+      throw new Error("Supabase returned an invalid backup type at index " + index + ".");
+    }
+    if (
+      typeof item.inserted_at !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(item.inserted_at) ||
+      !Number.isFinite(Date.parse(item.inserted_at))
+    ) {
+      throw new Error("Supabase returned an invalid inserted_at timestamp at index " + index + ".");
+    }
+  }
+
   const completed = payload.backups
-    .filter((item) => item && item.status === "COMPLETED" && typeof item.inserted_at === "string")
+    .filter((item) => item.status === "COMPLETED")
     .map((item) => ({
       insertedAt: item.inserted_at,
       timestamp: Date.parse(item.inserted_at),
-      isPhysical: item.is_physical_backup === true,
-    }))
-    .filter((item) => Number.isFinite(item.timestamp));
+      isPhysical: item.is_physical_backup,
+    }));
 
   if (completed.length === 0) {
     throw new Error("No completed database backup was returned by Supabase.");
