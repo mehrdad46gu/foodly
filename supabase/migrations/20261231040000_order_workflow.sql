@@ -511,6 +511,7 @@ as $station_orders$
 declare
   v_restaurant_id uuid;
   v_station_id uuid;
+  v_can_view_history boolean;
   v_result jsonb;
 begin
   select rm.restaurant_id, rm.station_id
@@ -525,6 +526,8 @@ begin
     or not private.has_permission(v_restaurant_id, 'station.orders.view') then
     raise exception 'station_orders_view_permission_required' using errcode = '42501';
   end if;
+
+  v_can_view_history := private.has_permission(v_restaurant_id, 'station.history.view');
 
   select coalesce(jsonb_agg(order_data order by created_at desc), '[]'::jsonb)
   into v_result
@@ -558,7 +561,8 @@ begin
     where o.restaurant_id = v_restaurant_id
       and (
         o.status in ('confirmed', 'preparing')
-        or (o.status = 'delivered' and o.delivered_at >= now() - interval '90 days')
+        or (v_can_view_history and o.status = 'delivered'
+          and o.delivered_at >= now() - interval '90 days')
       )
       and exists (
         select 1 from public.order_items oi
