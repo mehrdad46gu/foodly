@@ -125,6 +125,8 @@ cat > "$WORK_DIR/manifest.json" <<EOF
   "database_exports": ["roles.sql", "schema.sql", "data.sql"],
   "checksums": "SHA256SUMS",
   "encryption": "age",
+  "bucket_object_lock_mode": "$default_retention_mode",
+  "bucket_default_retention": "$default_retention_label",
   "coverage": "PostgreSQL role definitions plus user-defined schemas and their data. Supabase CLI excludes managed auth and storage schemas and extension-created schemas from db dump. Storage object bytes, Auth users, managed schema definitions, Vault secrets, and project settings are not included.",
   "sensitive_data": "The archive can contain customer contact details, order records, and other confidential application data; treat it as sensitive production data."
 }
