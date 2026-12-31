@@ -38,6 +38,13 @@ jobs:
       - name: Test Supabase backup health monitor
         run: npm run test:backup
 
+      - name: Test encrypted backup archive and shell syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+          bash -n scripts/backup-postgres.sh scripts/test-backup-archive.sh
+          bash scripts/test-backup-archive.sh
+
       - name: Check TypeScript
         run: npm run typecheck
 
