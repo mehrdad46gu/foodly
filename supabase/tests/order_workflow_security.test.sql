@@ -1,6 +1,6 @@
 begin;
 
-select plan(80);
+select plan(85);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -969,6 +969,39 @@ select is(
    where order_id = current_setting('test.order_id')::uuid and event_type = 'order_confirmed'),
   1,
   'A successful order confirmation queues exactly one customer SMS'
+);
+
+select is(
+  (select status from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_confirmed'),
+  'suppressed',
+  'Order confirmation SMS stays suppressed while the customer phone is unverified'
+);
+select is(
+  (select status from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
+  'suppressed',
+  'Ready SMS stays suppressed while the customer phone is unverified'
+);
+
+update public.orders
+set customer_phone_verified_at = now()
+where id = current_setting('test.order_id')::uuid;
+
+select is(
+  (select count(*)::integer from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid
+     and event_type in ('order_confirmed', 'order_ready')
+     and status = 'pending'),
+  2,
+  'Verifying the customer phone releases both eligible order messages to the queue'
+);
+select ok(
+  (select bool_and(recipient_phone_e164 = '+989130000001')
+   from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid
+     and event_type in ('order_confirmed', 'order_ready')),
+  'The verified order phone is assigned to the queued order messages'
 );
 
 select set_config(
