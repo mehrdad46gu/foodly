@@ -111,7 +111,7 @@ export default async function FoodlyOwnerDashboard() {
           </div>
         </section>
 
-        <section className="mt-7 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <section className="mt-7 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Link href="/owner/restaurants" className="rounded-2xl border border-[#e9e3da] bg-white p-5 transition hover:border-[#edb18f]">
             <p className="text-xs font-black">کسب‌وکارهای ثبت‌شده</p>
             <p className="mt-2 text-[11px] leading-6 text-[#7b858c]">جست‌وجو و مشاهدهٔ وضعیت عملیاتی و اشتراک کافه‌ها و رستوران‌ها.</p>
@@ -136,6 +136,11 @@ export default async function FoodlyOwnerDashboard() {
             <p className="text-xs font-black">اطلاعیه‌های رسمی</p>
             <p className="mt-2 text-[11px] leading-6 text-[#7b858c]">ساخت پیش‌نویس، زمان‌بندی انتشار و پیگیری سابقهٔ اطلاعیه‌های Foodly.</p>
             <span className="mt-4 inline-block text-[11px] font-black text-[#bd5b2e]">ورود به بخش ←</span>
+          </Link>
+          <Link href="/owner/finance" className="rounded-2xl border border-[#e9e3da] bg-white p-5 transition hover:border-[#edb18f]">
+            <p className="text-xs font-black">گزارش مالی مرکزی</p>
+            <p className="mt-2 text-[11px] leading-6 text-[#7b858c]">درآمد تأییدشده، پرداخت‌های ناموفق، بازپرداخت‌ها و مقایسهٔ بازه‌ها.</p>
+            <span className="mt-4 inline-block text-[11px] font-black text-[#bd5b2e]">ورود به گزارش مالی ←</span>
           </Link>
         </section>
 

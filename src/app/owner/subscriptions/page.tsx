@@ -63,6 +63,7 @@ export default async function OwnerSubscriptionsPage({ searchParams }: Props) {
             <Link href="/owner/messages" className="rounded-xl border border-[#e6ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f] hover:text-[#b65b31]">مرکز پیامک‌ها</Link>
             <Link href="/subscription" className="text-sm font-semibold text-[#bd5b2e] hover:underline">صفحه اشتراک مدیر رستوران</Link>
                       <Link href="/owner/announcements" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">اطلاعیه‌های رسمی</Link>
+          <Link href="/owner/finance" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">گزارش مالی</Link>
           </nav>
         </header>
 
