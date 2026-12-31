@@ -80,7 +80,7 @@ function dateTimeLocalValue(value: string | null): string {
     hourCycle: "h23",
   }).formatToParts(new Date(value));
   const map = new Map(parts.map((part) => [part.type, part.value]));
-  return \`\${map.get("year")}-\${map.get("month")}-\${map.get("day")}T\${map.get("hour")}:\${map.get("minute")}\`;
+  return `${map.get("year")}-${map.get("month")}-${map.get("day")}T${map.get("hour")}:${map.get("minute")}`;
 }
 
 function statusTone(status: AnnouncementRow["status"]): string {
@@ -110,7 +110,7 @@ function ActionButton({
     <button
       type="submit"
       formAction={formAction}
-      className={\`inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-[11px] font-bold transition \${tones[tone]}\`}
+      className={`inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-[11px] font-bold transition ${tones[tone]}`}
     >
       {children}
     </button>
@@ -281,7 +281,7 @@ export default async function OwnerAnnouncementsPage({
                         <h3 className="break-words text-base font-black text-[#26323a]">{announcement.title}</h3>
                         <p className="mt-2 text-[10px] text-[#899197]">{audienceLabels[announcement.audience]} · ایجاد: {dateLabel(announcement.created_at)}</p>
                       </div>
-                      <span className={\`rounded-full border px-3 py-1.5 text-[10px] font-bold \${statusTone(announcement.status)}\`}>
+                      <span className={`rounded-full border px-3 py-1.5 text-[10px] font-bold ${statusTone(announcement.status)}`}>
                         {statusLabels[announcement.status]}
                       </span>
                     </div>
@@ -298,25 +298,25 @@ export default async function OwnerAnnouncementsPage({
                       <form action={saveAnnouncementDraftAction} className="mt-4 space-y-3">
                         <input type="hidden" name="announcement_id" value={announcement.id} />
                         <div>
-                          <label htmlFor={\`title-\${announcement.id}\`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">ویرایش عنوان</label>
-                          <input id={\`title-\${announcement.id}\`} name="title" required minLength={4} maxLength={120} defaultValue={announcement.title} className="min-h-10 w-full rounded-lg border border-[#e9e3da] px-3 text-xs" />
+                          <label htmlFor={`title-${announcement.id}`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">ویرایش عنوان</label>
+                          <input id={`title-${announcement.id}`} name="title" required minLength={4} maxLength={120} defaultValue={announcement.title} className="min-h-10 w-full rounded-lg border border-[#e9e3da] px-3 text-xs" />
                         </div>
                         <div>
-                          <label htmlFor={\`body-\${announcement.id}\`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">ویرایش متن</label>
-                          <textarea id={\`body-\${announcement.id}\`} name="body" required minLength={10} maxLength={5000} defaultValue={announcement.body} rows={3} className="w-full rounded-lg border border-[#e9e3da] p-3 text-xs leading-6" />
+                          <label htmlFor={`body-${announcement.id}`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">ویرایش متن</label>
+                          <textarea id={`body-${announcement.id}`} name="body" required minLength={10} maxLength={5000} defaultValue={announcement.body} rows={3} className="w-full rounded-lg border border-[#e9e3da] p-3 text-xs leading-6" />
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div>
-                            <label htmlFor={\`audience-\${announcement.id}\`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">مخاطبان</label>
-                            <select id={\`audience-\${announcement.id}\`} name="audience" defaultValue={announcement.audience} className="min-h-10 w-full rounded-lg border border-[#e9e3da] bg-white px-3 text-xs">
+                            <label htmlFor={`audience-${announcement.id}`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">مخاطبان</label>
+                            <select id={`audience-${announcement.id}`} name="audience" defaultValue={announcement.audience} className="min-h-10 w-full rounded-lg border border-[#e9e3da] bg-white px-3 text-xs">
                               <option value="all_restaurants">همهٔ رستوران‌های ثبت‌شده</option>
                               <option value="active_restaurants">رستوران‌های فعال</option>
                               <option value="active_subscriptions">اشتراک‌های فعال و معتبر</option>
                             </select>
                           </div>
                           <div>
-                            <label htmlFor={\`scheduled-\${announcement.id}\`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">زمان انتشار (ساعت تهران)</label>
-                            <input id={\`scheduled-\${announcement.id}\`} name="scheduled_for" type="datetime-local" defaultValue={dateTimeLocalValue(announcement.scheduled_for)} className="min-h-10 w-full rounded-lg border border-[#e9e3da] px-3 text-xs" />
+                            <label htmlFor={`scheduled-${announcement.id}`} className="mb-1.5 block text-[10px] font-bold text-[#657078]">زمان انتشار (ساعت تهران)</label>
+                            <input id={`scheduled-${announcement.id}`} name="scheduled_for" type="datetime-local" defaultValue={dateTimeLocalValue(announcement.scheduled_for)} className="min-h-10 w-full rounded-lg border border-[#e9e3da] px-3 text-xs" />
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-2 border-t border-[#f0ece6] pt-3">
