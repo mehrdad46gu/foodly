@@ -18,7 +18,7 @@ jobs:
   quality:
     name: Install, lint, typecheck and build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
 
     steps:
       - name: Check out repository
@@ -52,6 +52,9 @@ jobs:
       - name: Test Supabase backup health monitor
         run: npm run test:backup
 
+      - name: Test mobile layout and resource-budget rules
+        run: npm run test:mobile-layout
+
       - name: Test encrypted backup archive and PostgreSQL backup pipeline
         run: |
           sudo apt-get update
@@ -68,7 +71,7 @@ jobs:
       - name: Build production app
         run: npm run build
 
-      - name: Start production server for mobile Lighthouse checks
+      - name: Start production server for mobile checks
         env:
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
@@ -86,6 +89,17 @@ jobs:
           cat /tmp/foodly-next-start.log
           echo "Foodly production server did not become ready." >&2
           exit 1
+
+      - name: Install isolated Playwright Chromium tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/foodly-mobile-check" --no-save --no-audit --no-fund playwright@1.66.1
+          "$RUNNER_TEMP/foodly-mobile-check/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Check mobile viewport fit and resource budgets
+        env:
+          MOBILE_TEST_BASE_URL: http://127.0.0.1:3000
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/foodly-mobile-check/node_modules/playwright/index.mjs
+        run: node scripts/check-mobile-layout.mjs
 
       - name: Audit public landing and login pages on a mobile profile
         uses: treosh/lighthouse-ci-action@f7fbad214a576787230bb9581f4137bc3cbef008 # 13.9.0
