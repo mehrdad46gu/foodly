@@ -50,7 +50,7 @@ Reference: https://supabase.com/docs/guides/platform/clone-project
 
 The workflow at `.github/workflows/supabase-database-backup.yml` is designed for daily execution at 04:17 UTC and manual execution. Scheduled runs are disabled by default and execute only when the repository variable `FOODLY_BACKUP_ENABLED` is set to `true`; manual runs remain available for the first setup test. It exports the application-managed PostgreSQL roles, schema, and data with the Supabase CLI, creates a checksum manifest, packages the files, encrypts the archive client-side with age, uploads the encrypted object to an external S3-compatible bucket, and verifies the remote object size with a HEAD request.
 
-**Activation status:** the workflow code and CI tests are being added, but the live backup is not active until a separate storage bucket, its restricted credentials, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. A green code CI run is not proof that a live backup has been uploaded.
+**Activation status (2026-12-31):** the workflow code is merged into `main` through PR #19, and the post-merge CI run `53007678764` passed both jobs. The live backup is **not active yet**. It still requires a private external bucket, restricted credentials, the Supabase Session pooler URI, and the age public recipient as GitHub Actions secrets. A green code CI run is not proof that a live backup has been uploaded.
 
 ### Required configuration
 
