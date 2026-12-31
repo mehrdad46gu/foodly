@@ -1,8 +1,38 @@
 # Mobile performance baseline
 
-Foodly's CI audits the production build with Lighthouse using a repeatable mobile profile.
+Foodly's CI audits the production build and checks layout/resource limits in a real Chromium browser.
 
-## Scope
+## Automated browser checks
+
+The workflow starts the production build and checks the public introduction and manager login routes at five viewport widths:
+
+- 320 × 740
+- 360 × 800
+- 375 × 812
+- 390 × 844
+- 430 × 932
+
+Each run uses a fresh mobile browser context, device scale factor 2, and reduced motion. The checks fail when the document is wider than the viewport by more than one CSS pixel, mobile viewport metadata is missing/incorrect, a same-origin route does not return HTTP 200, or an uncaught page error occurs.
+
+Playwright is installed into the GitHub runner's temporary directory and is not added to Foodly's production or development dependencies.
+
+## Per-page resource budgets
+
+The check measures navigation transfer size plus same-origin resource transfer sizes. When a browser reports no transfer size for an entry, encoded body size is used as a fallback. These are conservative CI guardrails, not a promise about every visitor's exact network usage.
+
+| Metric | Maximum |
+|---|---:|
+| Total observed same-origin transfer | 1,800,000 bytes |
+| HTML document | 350,000 bytes |
+| JavaScript | 900,000 bytes |
+| CSS | 350,000 bytes |
+| Images and SVG icons | 500,000 bytes |
+| Fonts | 250,000 bytes |
+| Requests including document | 60 |
+
+The unit tests for resource classification, byte accounting, viewport checks, overflow detection, and budget failures run with `npm run test:mobile-layout`.
+
+## Lighthouse profile
 
 - Routes: `/` (public introduction) and `/login` (manager sign-in).
 - Profile: mobile emulation, 390 × 844 CSS-pixel viewport, device scale factor 2.
@@ -20,10 +50,10 @@ Open the relevant GitHub Actions run and download the Lighthouse artifact. Compa
 - Accessibility findings and tap-target issues
 - Total transferred bytes and image/font payload
 
-Lighthouse in CI is a lab measurement on a hosted runner. It is not a measurement from a physical phone or real customer traffic, and it does not replace field Core Web Vitals.
+Lighthouse and the viewport checks are lab measurements on a hosted runner. They do not measure a physical phone, real customer traffic, or actual mobile carrier conditions.
 
 ## Scope limitations
 
-The current workflow deliberately audits pages that do not require live restaurant data or customer accounts. Public restaurant menus depend on Supabase records and are not included until a dedicated staging dataset and safe test credentials are available.
+The current workflow deliberately audits pages that do not require live restaurant data or customer accounts. Public restaurant menus depend on Supabase records and are not included until a dedicated staging dataset and safe test credentials are available. Authenticated dashboards and restaurant-specific screens are also outside this browser suite until a staging account/data fixture can be used safely.
 
-After several comparable successful runs, review the scores and decide which stable checks should become blocking. Do not lower thresholds merely to silence a regression; investigate the report first.
+The checks use Chromium only; they do not replace Safari/WebKit testing or field testing on physical phones. After several comparable successful runs, review the scores and decide which stable checks should become blocking. Do not lower thresholds merely to silence a regression; investigate the report first.
