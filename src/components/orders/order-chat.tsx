@@ -102,12 +102,15 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
 
   useEffect(() => {
     if (!open || !tokenReady || (mode === "customer" && !customerToken)) return;
-    void refreshChat();
+    const initialLoad = window.setTimeout(() => { void refreshChat(); }, 0);
     const interval = window.setInterval(() => { void refreshChat(); }, 7000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(interval);
+    };
   }, [open, tokenReady, customerToken, mode, refreshChat]);
 
-  const threads = chat?.items ?? [];
+  const threads = useMemo(() => chat?.items ?? [], [chat?.items]);
   const selectedItem = useMemo(
     () => threads.find((thread) => thread.order_item_id === (focusItemId ?? selectedThread)),
     [threads, focusItemId, selectedThread],
