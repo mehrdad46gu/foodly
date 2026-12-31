@@ -22,3 +22,9 @@ enabled = false
 # The Edge Function verifies the Standard Webhooks signature itself.
 [functions.send-sms]
 verify_jwt = false
+
+# Supabase Auth sends staff OTPs through this hook only after final activation.
+# Keep disabled throughout development and local CI.
+[auth.hook.send_sms]
+enabled = false
+uri = "http://host.docker.internal:54321/functions/v1/send-sms"
