@@ -274,3 +274,122 @@ $table_occupancy$;
 
 revoke all on function public.list_dining_table_occupancy() from public, anon, authenticated;
 grant execute on function public.list_dining_table_occupancy() to authenticated;
+
+
+-- Include restaurant identity in the private customer receipt response.
+create or replace function public.get_customer_order(
+  p_order_id uuid,
+  p_customer_access_token text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $customer_order$
+declare
+  v_order public.orders%rowtype;
+  v_table_label text;
+  v_restaurant_name text;
+  v_restaurant_slug text;
+  v_items jsonb;
+begin
+  if p_order_id is null or p_customer_access_token is null
+    or p_customer_access_token !~ '^[a-f0-9]{64}$' then
+    return null;
+  end if;
+
+  select * into v_order
+  from public.orders o
+  where o.id = p_order_id
+    and o.customer_access_token_hash =
+      encode(extensions.digest(p_customer_access_token, 'sha256'), 'hex');
+
+  if not found then return null; end if;
+
+  select t.label, r.name, r.slug
+  into v_table_label, v_restaurant_name, v_restaurant_slug
+  from public.dining_tables t
+  join public.restaurants r on r.id = t.restaurant_id
+  where t.id = v_order.table_id and t.restaurant_id = v_order.restaurant_id;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'item_name', oi.item_name,
+    'quantity', oi.quantity,
+    'unit_price_toman', oi.unit_price_toman,
+    'line_total_toman', oi.line_total_toman,
+    'customer_note', oi.customer_note,
+    'preparation_status', oi.preparation_status
+  ) order by oi.created_at), '[]'::jsonb)
+  into v_items
+  from public.order_items oi
+  where oi.order_id = v_order.id and oi.restaurant_id = v_order.restaurant_id;
+
+  return jsonb_build_object(
+    'order_id', v_order.id,
+    'order_number', v_order.order_number,
+    'local_order_date', v_order.local_order_date,
+    'status', v_order.status,
+    'customer_name', v_order.customer_name,
+    'table_label', v_table_label,
+    'restaurant_name', v_restaurant_name,
+    'restaurant_slug', v_restaurant_slug,
+    'total_toman', v_order.total_toman,
+    'order_note', v_order.order_note,
+    'rejection_reason', v_order.rejection_reason,
+    'cancellation_reason', v_order.cancellation_reason,
+    'created_at', v_order.created_at,
+    'confirmed_at', v_order.confirmed_at,
+    'delivered_at', v_order.delivered_at,
+    'items', v_items
+  );
+end;
+$customer_order$;
+
+-- Batch lookup keeps same-browser history to one client/server request while preserving
+-- the same per-order 256-bit bearer-token check used by the tracking page.
+create or replace function public.get_customer_order_history(p_entries jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $customer_history$
+declare
+  v_entry jsonb;
+  v_order jsonb;
+  v_result jsonb := '[]'::jsonb;
+  v_count integer;
+begin
+  if p_entries is null or jsonb_typeof(p_entries) <> 'array' then
+    raise exception 'invalid_customer_order_history' using errcode = '22023';
+  end if;
+
+  v_count := jsonb_array_length(p_entries);
+  if v_count > 50 then
+    raise exception 'customer_order_history_limit_exceeded' using errcode = '22023';
+  end if;
+
+  for v_entry in
+    select value from jsonb_array_elements(p_entries)
+  loop
+    if jsonb_typeof(v_entry) <> 'object'
+      or coalesce(v_entry ->> 'order_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      or coalesce(v_entry ->> 'customer_access_token', '') !~ '^[a-f0-9]{64}$' then
+      continue;
+    end if;
+
+    v_order := public.get_customer_order(
+      (v_entry ->> 'order_id')::uuid,
+      v_entry ->> 'customer_access_token'
+    );
+
+    if v_order is not null then
+      v_result := v_result || jsonb_build_array(v_order);
+    end if;
+  end loop;
+
+  return v_result;
+end;
+$customer_history$;
+
+revoke all on function public.get_customer_order_history(jsonb) from public, anon, authenticated;
+grant execute on function public.get_customer_order_history(jsonb) to anon, authenticated, service_role;
