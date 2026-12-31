@@ -125,7 +125,7 @@ function zipStored(files: { name: string; content: string }[]) {
 }
 
 function workbookFiles(sheets: Worksheet[]) {
-  const safeSheets = sheets.slice(0, 10).map((sheet, index) => ({
+  const safeSheets = sheets.slice(0, 12).map((sheet, index) => ({
     ...sheet,
     name: sheet.name.slice(0, 31) || ("Sheet" + (index + 1)),
   }));
