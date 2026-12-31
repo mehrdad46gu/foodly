@@ -1,6 +1,6 @@
 begin;
 
-select plan(16);
+select plan(17);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -171,7 +171,7 @@ select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001'
 select set_config('request.jwt.claim.role','authenticated',true);
 
 select is(
-  public.confirm_restaurant_order((select id from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001')),
+  public.confirm_restaurant_order(((public.list_restaurant_orders(20) -> 0) ->> 'order_id')::uuid),
   true,
   'Manager can confirm an order'
 );
@@ -230,7 +230,7 @@ select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-00000000
 select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
 
 select is(
-  public.deliver_restaurant_order((select id from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001')),
+  public.deliver_restaurant_order(((public.list_restaurant_orders(20) -> 0) ->> 'order_id')::uuid),
   true,
   'Cashier/manager can deliver after every station item is ready'
 );
