@@ -35,12 +35,48 @@ command -v supabase >/dev/null 2>&1 || fail "Supabase CLI is not installed."
 command -v age >/dev/null 2>&1 || fail "age encryption tool is not installed."
 command -v aws >/dev/null 2>&1 || fail "AWS CLI is not installed."
 command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is not installed."
+command -v jq >/dev/null 2>&1 || fail "jq is not installed."
+command -v date >/dev/null 2>&1 || fail "date is not installed."
 
 WORK_DIR="$(mktemp -d "$PWD/.foodly-backup.XXXXXX")"
 cleanup() {
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
+
+export AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
+export AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
+export AWS_DEFAULT_REGION="$BACKUP_S3_REGION"
+export AWS_EC2_METADATA_DISABLED=true
+export AWS_PAGER=""
+
+# Fail before creating plaintext exports unless the remote bucket has a
+# default COMPLIANCE retention rule. The upload key itself must not be able
+# to modify bucket retention or delete objects.
+if ! aws s3api get-object-lock-configuration \
+  --bucket "$BACKUP_S3_BUCKET" \
+  --endpoint-url "$BACKUP_S3_ENDPOINT" \
+  --region "$BACKUP_S3_REGION" \
+  --output json >"$WORK_DIR/bucket-lock.json" 2>"$WORK_DIR/bucket-lock.stderr.log"; then
+  fail "Could not read the backup bucket Object Lock configuration. The bucket must have Object Lock enabled and the app key needs readBucketRetentions."
+fi
+
+if ! jq -e '
+  .ObjectLockEnabled == "Enabled" and
+  .Rule.DefaultRetention.Mode == "COMPLIANCE" and
+  ((.Rule.DefaultRetention.Days // 0) > 0 or (.Rule.DefaultRetention.Years // 0) > 0)
+' "$WORK_DIR/bucket-lock.json" >/dev/null; then
+  fail "The backup bucket must enforce a positive default retention period in COMPLIANCE mode before any database export is created."
+fi
+
+default_retention_mode="$(jq -r '.Rule.DefaultRetention.Mode' "$WORK_DIR/bucket-lock.json")"
+default_retention_days="$(jq -r '.Rule.DefaultRetention.Days // empty' "$WORK_DIR/bucket-lock.json")"
+default_retention_years="$(jq -r '.Rule.DefaultRetention.Years // empty' "$WORK_DIR/bucket-lock.json")"
+if [[ -n "$default_retention_days" ]]; then
+  default_retention_label="$default_retention_days days"
+else
+  default_retention_label="$default_retention_years years"
+fi
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 commit_sha="$GITHUB_SHA"
@@ -98,12 +134,6 @@ tar -czf "$archive_path" -C "$WORK_DIR" \
   roles.sql schema.sql data.sql SHA256SUMS manifest.json ||
   fail "Could not package the database exports."
 
-export AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
-export AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
-export AWS_DEFAULT_REGION="$BACKUP_S3_REGION"
-export AWS_EC2_METADATA_DISABLED=true
-export AWS_PAGER=""
-
 age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" \
   --output "$encrypted_path" "$archive_path" ||
   fail "Could not encrypt the database archive."
@@ -134,19 +164,47 @@ fi
 [[ "$remote_size" == "$expected_size" ]] ||
   fail "Remote backup object size does not match the encrypted local archive."
 
-printf 'Encrypted database backup verified.\n'
+if ! aws s3api get-object-retention \
+  --bucket "$BACKUP_S3_BUCKET" \
+  --key "$object_key" \
+  --endpoint-url "$BACKUP_S3_ENDPOINT" \
+  --region "$BACKUP_S3_REGION" \
+  --output json >"$WORK_DIR/object-retention.json" 2>"$WORK_DIR/object-retention.stderr.log"; then
+  fail "The encrypted backup was uploaded, but its Object Lock retention could not be verified. The app key needs readFileRetentions."
+fi
+
+object_retention_mode="$(jq -r '.Retention.Mode // empty' "$WORK_DIR/object-retention.json")"
+object_retain_until="$(jq -r '.Retention.RetainUntilDate // empty' "$WORK_DIR/object-retention.json")"
+[[ "$object_retention_mode" == "COMPLIANCE" ]] ||
+  fail "The uploaded backup is not protected by COMPLIANCE Object Lock retention."
+[[ -n "$object_retain_until" ]] ||
+  fail "The uploaded backup has no verified Object Lock expiry date."
+
+if ! object_retention_epoch="$(date -u -d "$object_retain_until" +%s 2>/dev/null)"; then
+  fail "The uploaded backup returned an invalid Object Lock expiry date."
+fi
+now_epoch="$(date -u +%s)"
+[[ "$object_retention_epoch" -gt "$now_epoch" ]] ||
+  fail "The uploaded backup Object Lock retention date is not in the future."
+
+printf 'Encrypted database backup verified with COMPLIANCE Object Lock.\n'
 printf 'Object key: %s\n' "$object_key"
 printf 'Encrypted bytes: %s\n' "$expected_size"
+printf 'Object Lock mode: %s\n' "$object_retention_mode"
+printf 'Object retention until: %s\n' "$object_retain_until"
 
 if [[ -n "$GITHUB_STEP_SUMMARY" ]]; then
   {
     printf '\n## Foodly encrypted database backup\n\n'
-    printf -- '- Status: uploaded and size-verified\n'
+    printf -- '- Status: uploaded, size-verified, and protected by COMPLIANCE Object Lock\n'
     printf -- '- Created (UTC): %s\n' "$timestamp"
     printf -- '- Supabase project ref: %s\n' "$SUPABASE_PROJECT_REF"
     printf -- '- Object key: %s\n' "$object_key"
     printf -- '- Encrypted size: %s bytes\n' "$expected_size"
     printf -- '- Encryption: age client-side encryption\n'
+    printf -- '- Bucket default retention: %s / %s\n' "$default_retention_mode" "$default_retention_label"
+    printf -- '- Object Lock mode: %s\n' "$object_retention_mode"
+    printf -- '- Object retention until: %s\n' "$object_retain_until"
     printf -- '- Scope: PostgreSQL role definitions, user-defined schema and its row data\n'
     printf -- '- Excluded by Supabase CLI: managed Auth/Storage schemas and extension-created schemas\n'
     printf -- '- Not covered: Auth users, Storage metadata/object bytes, project settings, and restore validation\n'
