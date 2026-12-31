@@ -178,6 +178,7 @@ create table public.table_reservations (
   status text not null default 'active'
     check (status in ('active', 'cancelled', 'expired', 'completed')),
   arrived_at timestamptz,
+  verification_attempts smallint not null default 0 check (verification_attempts between 0 and 8),
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -552,7 +553,7 @@ end;
 $$;
 
 -- Public reservation gate: validates a phone against the reservation for this QR.
--- It returns only a boolean and records arrival once; it never returns customer data.
+-- Failed attempts are counted per reservation and capped at eight; only a boolean is returned.
 create or replace function public.verify_table_reservation_access(
   p_qr_token text,
   p_phone_e164 text
@@ -564,6 +565,8 @@ set search_path = ''
 as $verify$
 declare
   v_reservation_id uuid;
+  v_expected_phone text;
+  v_attempts smallint;
 begin
   if p_qr_token is null or length(p_qr_token) <> 48 or p_qr_token ~ '[^a-f0-9]'
     or p_phone_e164 is null or length(p_phone_e164) not between 9 and 16
@@ -573,7 +576,8 @@ begin
     return false;
   end if;
 
-  select r.id into v_reservation_id
+  select r.id, r.phone_e164, r.verification_attempts
+  into v_reservation_id, v_expected_phone, v_attempts
   from public.table_qr_codes q
   join public.dining_tables t
     on t.id = q.table_id and t.restaurant_id = q.restaurant_id
@@ -584,7 +588,6 @@ begin
     and t.is_active
     and t.deleted_at is null
     and r.status = 'active'
-    and r.phone_e164 = p_phone_e164
     and r.arrived_at is null
     and now() >= r.starts_at
     and now() < r.starts_at + interval '15 minutes'
@@ -593,13 +596,20 @@ begin
   limit 1
   for update of r;
 
-  if v_reservation_id is null then
+  if v_reservation_id is null or v_attempts >= 8 then
+    return false;
+  end if;
+
+  if v_expected_phone <> p_phone_e164 then
+    update public.table_reservations
+    set verification_attempts = verification_attempts + 1, updated_at = now()
+    where id = v_reservation_id and verification_attempts < 8;
     return false;
   end if;
 
   update public.table_reservations
   set arrived_at = now(), updated_at = now()
-  where id = v_reservation_id and arrived_at is null;
+  where id = v_reservation_id and arrived_at is null and verification_attempts < 8;
 
   return found;
 end;
