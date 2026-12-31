@@ -32,14 +32,14 @@ Supabase documentation:
 
 ### Storage objects and project configuration
 
-A database backup does not contain the binary objects stored through Supabase Storage; it contains database metadata only. Deleted images or other uploaded files are not brought back merely by restoring an older database backup.
+Supabase-managed daily database backups do not contain the binary objects stored through Supabase Storage; they contain database metadata only. The CLI logical export used by Foodly also includes row data from the managed auth and storage schemas in data.sql, but it does not include the actual Storage object bytes. Deleted images or other uploaded files are not brought back merely by restoring an older database backup.
 
 The following items require a separate inventory and recovery procedure:
-- Storage bucket objects, including restaurant logos, covers, and food images.
-- Bucket privacy/public settings and Storage policies.
+- Storage object bytes, including restaurant logos, covers, and food images. Storage row metadata is included in the CLI data export, but object contents are not.
+- Managed Auth/Storage schema definitions and any custom policies or triggers attached to those schemas.
 - Edge Functions and their deployment configuration.
-- Auth settings, provider configuration, redirect URLs, and API keys.
-- Realtime settings, webhooks, external integrations, and secrets.
+- Auth provider configuration, redirect URLs, JWT signing secrets, and API keys. Auth row data is included in data.sql.
+- Realtime settings, webhooks, external integrations, Vault secrets, and other project settings.
 - Custom database role passwords, which must be reset after a daily-backup restore if custom roles are used.
 
 A restore-to-new-project operation copies database data but requires manual reconfiguration of several project services. Storage objects and settings, Edge Functions, Auth settings/API keys, Realtime settings, and integrations are not automatically recreated by that process.
@@ -94,9 +94,9 @@ The job does not upload SQL dumps as GitHub artifacts or commit them to this pub
 
 ### Coverage limitations and recovery gate
 
-The Supabase CLI deliberately excludes managed `auth` and `storage` schemas and extension-managed schemas from this logical dump. The database archive therefore does **not** contain Auth users/configuration, Storage metadata or object bytes, project settings, Edge Functions, Realtime settings, provider credentials, or integration secrets. Custom role passwords also need separate handling after recovery.
+The Supabase CLI export has an important split: `schema.sql` omits the managed `auth` and `storage` schema definitions, but `data.sql` includes row data from those schemas. Supabase documents that `data.sql` can contain Auth password hashes, MFA factor secrets, and active refresh tokens. Storage metadata rows may be included, but the actual Storage object bytes are not. Custom policies/triggers on managed Auth/Storage tables, cron jobs, Vault secrets, Auth provider settings, JWT/API keys, Edge Functions, Realtime settings, and project configuration require separate handling. Custom role passwords are not included.
 
-This is a database export component, not a complete project backup. Before Foodly accepts production customer data, the remaining work is to design and verify separate Auth recovery and Storage object backup, then restore the encrypted archive into an isolated staging project and validate schema, RLS, roles, representative records, and application behavior. Never test restore against the live production project.
+This is a highly sensitive PostgreSQL logical export component, not a complete project backup. Before Foodly accepts production customer data, the remaining work is to design and verify Storage object backup and separate configuration recovery, then restore the encrypted archive into an isolated staging project and validate schema, RLS, roles, Auth continuity, representative records, and application behavior. Never test restore against the live production project.
 
 Official references:
 - Supabase automated backups with GitHub Actions: https://supabase.com/docs/guides/deployment/ci/backups
@@ -231,7 +231,7 @@ Never paste API tokens, database URLs, customer records, backup downloads, or ra
 
 ## 8. Current implementation boundary
 
-The repository contains the provider-backup metadata checker, the encrypted external PostgreSQL export workflow and archive tests. The hosted Supabase project and read-only metadata-monitor secrets are configured. The independent database export still requires its Session pooler URI, age key pair, and external S3-compatible bucket credentials. Auth recovery, Storage object backup, and a completed isolated restore drill remain release gates. Those are not implied by green CI.
+The repository contains the provider-backup metadata checker, the encrypted external PostgreSQL export workflow and archive tests. The hosted Supabase project and read-only metadata-monitor secrets are configured. The independent database export still requires its Session pooler URI, age key pair, and external S3-compatible bucket credentials. Storage object bytes, custom managed-schema policies/triggers, project/Auth provider settings, and a completed isolated restore drill remain release gates. Auth row data is included in data.sql and must be protected as production credential material. These gates are not implied by green CI.
 
 
 ### Free-plan logical export procedure (manual fallback)
@@ -248,7 +248,7 @@ supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only 
 
 These files contain database structure, application data, and role definitions. They are sensitive and must be encrypted before being moved or stored outside the trusted computer. The Foodly GitHub repository is public: **never commit raw SQL dumps or upload unencrypted dumps as Actions artifacts**.
 
-Coverage limitation: Supabase's CLI dump excludes managed `auth` and `storage` schemas by default. It is not a full-project backup. It does not back up Storage object bytes, Auth users/configuration, project settings, Edge Functions, or integration secrets. Storage objects, Auth recovery, and project configuration need separately designed and tested procedures. If Supabase Vault is used, its secrets need a separate export; the official CLI guide warns that the generated Vault export contains plaintext secrets and must be protected.
+Coverage limitation: Supabase's CLI dump excludes managed `auth` and `storage` schema definitions by default, but the documented data export includes rows from those schemas. `data.sql` can contain Auth password hashes, MFA factor secrets, and active refresh tokens. Storage object bytes, custom policies/triggers on managed schemas, project settings, Edge Functions, and integration secrets still need separately designed and tested procedures. If Supabase Vault is used, its secrets need a separate export; the official CLI guide warns that the generated Vault export contains plaintext secrets and must be protected.
 
 Do not treat these manual SQL files as a complete Foodly recovery plan. Before production data is accepted, configure encrypted off-site storage, define a separate Storage object backup, document Auth recovery, and complete an isolated restore drill. The CLI commands above are the provider-documented starting point for the database portion only.
 
