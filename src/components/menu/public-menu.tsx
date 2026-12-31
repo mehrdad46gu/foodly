@@ -8,6 +8,7 @@ type PublicMenuProps = {
     settings: { public_description: string; logo_url: string | null; cover_url: string | null; address: string; contact_phone: string | null; map_url: string | null; active_theme: string; menu_sort_mode: string; ordering_enabled: boolean };
     categories: { id: string; name: string; icon_key: string; sort_order: number }[];
     items: { id: string; category_id: string; name: string; description: string; price_toman: number; image_url: string | null; is_available: boolean; sort_order: number; sales_count: number }[];
+    reviews: { menu_item_id: string; menu_item_name: string; average_rating: number; review_count: number; reviews: { id: string; customer_display_name: string; rating: number; comment: string; response_text: string | null; created_at: string }[] }[];
     table: { id: string; label: string } | null;
     reservationGate?: { startsAt: string; canVerify: boolean } | null;
     qrToken?: string | null;
@@ -81,6 +82,22 @@ export function PublicMenu({ data }: PublicMenuProps) {
           cardClass={card}
           accentClass={accent}
         />
+        {data.reviews.length > 0 && <section className={"my-8 rounded-[1.5rem] border p-5 sm:p-7 " + card}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div><p className={"text-[10px] font-black tracking-widest " + accent}>بازخورد مشتریان</p><h2 className="mt-1 text-lg font-black">نظرهای ثبت‌شده درباره غذاها</h2></div>
+            <p className={"text-[10px] " + muted}>فقط نظرهای سفارش‌های تحویل‌شده نمایش داده می‌شوند.</p>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {data.reviews.map((food) => <article key={food.menu_item_id} className={"rounded-xl border p-4 " + (dark ? "border-white/10 bg-white/[0.03]" : "border-[#eee8df] bg-white/80")}>
+              <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black">{food.menu_item_name}</h3><div className="text-left"><p className="text-sm font-black text-[#d48b32]">★ {Number(food.average_rating).toLocaleString("fa-IR")}</p><p className={"mt-1 text-[9px] " + muted}>{Number(food.review_count).toLocaleString("fa-IR")} نظر</p></div></div>
+              <div className="mt-3 space-y-3">{food.reviews.map((review) => <div key={review.id} className={"rounded-lg p-3 " + (dark ? "bg-white/[0.05]" : "bg-[#fbf7f1]")}>
+                <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold">{review.customer_display_name}</span><span className="text-[11px] tracking-widest text-[#d48b32]">{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</span></div>
+                {review.comment && <p className={"mt-2 whitespace-pre-wrap text-xs leading-6 " + muted}>{review.comment}</p>}
+                {review.response_text && <div className={"mt-2 rounded-lg border-r-2 border-[#e58a55] p-3 " + (dark ? "bg-white/[0.04]" : "bg-white")}><p className="text-[10px] font-black text-[#c4774d]">پاسخ مجموعه</p><p className={"mt-1 whitespace-pre-wrap text-xs leading-6 " + muted}>{review.response_text}</p></div>}
+              </div>)}</div>
+            </article>)}
+          </div>
+        </section>}
         <footer className={"mb-8 rounded-2xl border p-5 " + card}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-black">{data.restaurant.name}</p>{data.settings.address && <p className={"mt-1 text-[11px] " + muted}>{data.settings.address}</p>}</div><div className="flex flex-wrap gap-3 text-xs font-bold">{data.settings.contact_phone && <a href={"tel:" + data.settings.contact_phone} className={accent}>تماس با مجموعه</a>}{data.settings.map_url && <a href={data.settings.map_url} target="_blank" rel="noreferrer" className={accent}>مسیریابی ↗</a>}</div></div>
           <p className={"mt-4 border-t border-current/10 pt-3 text-center text-[10px] " + muted}>طراحی و مدیریت منو با Foodly</p>
