@@ -106,8 +106,19 @@ export function evaluateMobileSnapshot(snapshot, budgets = RESOURCE_BUDGETS) {
     violations.push("missing or incorrect mobile viewport metadata");
   }
 
+  const summaryKeys = {
+    total: "totalBytes",
+    document: "documentBytes",
+    script: "script",
+    stylesheet: "stylesheet",
+    image: "image",
+    font: "font",
+    requests: "requests",
+  };
+
   for (const [metric, limit] of Object.entries(budgets)) {
-    const actual = metric === "requests" ? summary.requests : summary[metric === "total" ? "totalBytes" : metric === "document" ? "documentBytes" : `${metric === "script" ? "script" : metric === "stylesheet" ? "stylesheet" : metric === "image" ? "image" : metric === "font" ? "font" : metric}Bytes`];
+    const summaryKey = summaryKeys[metric];
+    const actual = summaryKey ? summary[summaryKey] : undefined;
     if (typeof actual === "number" && actual > limit) {
       const shown = metric === "requests" ? actual : `${(actual / 1024).toFixed(1)} KiB`;
       const allowed = metric === "requests" ? limit : `${(limit / 1024).toFixed(1)} KiB`;
