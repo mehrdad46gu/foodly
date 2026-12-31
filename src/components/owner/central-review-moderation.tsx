@@ -212,19 +212,25 @@ export function CentralReviewModeration({
 
     setActionError("");
     setSuccessMessage("");
-    startTransition(async () => {
-      const result = await moderateCustomerReviewAction({
-        reviewId: selectedCase.reviewId,
-        action,
-        reason: cleanReason,
-      });
-      if (!result.ok) {
-        setActionError(result.error);
-        return;
-      }
-      setReason("");
-      setSuccessMessage("تصمیم ثبت شد و در تاریخچهٔ پرونده قرار گرفت.");
-      router.refresh();
+    startTransition(() => {
+      void (async () => {
+        try {
+          const result = await moderateCustomerReviewAction({
+            reviewId: selectedCase.reviewId,
+            action,
+            reason: cleanReason,
+          });
+          if (!result.ok) {
+            setActionError(result.error);
+            return;
+          }
+          setReason("");
+          setSuccessMessage("تصمیم ثبت شد و در تاریخچهٔ پرونده قرار گرفت.");
+          router.refresh();
+        } catch {
+          setActionError("ارتباط با سرور برقرار نشد. وضعیت پرونده را دوباره بررسی کنید.");
+        }
+      })();
     });
   }
 
