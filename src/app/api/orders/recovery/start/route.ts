@@ -15,8 +15,9 @@ function latinDigits(value: string): string {
 }
 
 function requestSource(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip") || "unknown";
+  const trustedProxyIp = request.headers.get("x-real-ip")?.trim();
+  const forwardedClientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return trustedProxyIp || forwardedClientIp || "unknown";
 }
 
 function codeDigest(challengeId: string, code: string): string {
