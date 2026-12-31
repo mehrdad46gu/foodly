@@ -1,0 +1,72 @@
+name: Foodly encrypted database backup
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foodly-encrypted-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export, encrypt, upload and verify PostgreSQL backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^2
+
+      - name: Install encryption and S3 tools
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age awscli
+
+      - name: Validate required configuration
+        shell: bash
+        env:
+          SUPABASE_DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_PROJECT_REF: \${{ secrets.SUPABASE_PROJECT_REF }}
+          BACKUP_AGE_RECIPIENT: \${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_S3_ENDPOINT: \${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_REGION: \${{ secrets.BACKUP_S3_REGION }}
+          BACKUP_S3_BUCKET: \${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: \${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: \${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$SUPABASE_DB_URL" ]] || missing+=("SUPABASE_DB_URL")
+          [[ -n "$SUPABASE_PROJECT_REF" ]] || missing+=("SUPABASE_PROJECT_REF")
+          [[ -n "$BACKUP_AGE_RECIPIENT" ]] || missing+=("BACKUP_AGE_RECIPIENT")
+          [[ -n "$BACKUP_S3_ENDPOINT" ]] || missing+=("BACKUP_S3_ENDPOINT")
+          [[ -n "$BACKUP_S3_REGION" ]] || missing+=("BACKUP_S3_REGION")
+          [[ -n "$BACKUP_S3_BUCKET" ]] || missing+=("BACKUP_S3_BUCKET")
+          [[ -n "$BACKUP_S3_ACCESS_KEY_ID" ]] || missing+=("BACKUP_S3_ACCESS_KEY_ID")
+          [[ -n "$BACKUP_S3_SECRET_ACCESS_KEY" ]] || missing+=("BACKUP_S3_SECRET_ACCESS_KEY")
+          if (( \${#missing[@]} )); then
+            printf '::error::Missing required repository secrets: %s\n' "\${missing[*]}"
+            exit 1
+          fi
+
+      - name: Create encrypted external database backup
+        env:
+          SUPABASE_DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_PROJECT_REF: \${{ secrets.SUPABASE_PROJECT_REF }}
+          BACKUP_AGE_RECIPIENT: \${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_S3_ENDPOINT: \${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_REGION: \${{ secrets.BACKUP_S3_REGION }}
+          BACKUP_S3_BUCKET: \${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: \${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: \${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: bash scripts/backup-postgres.sh
