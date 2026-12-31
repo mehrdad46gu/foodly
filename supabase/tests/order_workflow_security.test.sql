@@ -1,6 +1,6 @@
 begin;
 
-select plan(41);
+select plan(55);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -213,6 +213,16 @@ select is(
   'Manager can confirm an order'
 );
 
+select is(
+  (
+    select occupancy_status
+    from public.list_dining_table_occupancy()
+    where table_id = '66000000-0000-4000-8000-000000000001'
+  ),
+  'occupied',
+  'An order awaiting cashier confirmation occupies its table'
+);
+
 select ok(
   (public.list_restaurant_orders(20) -> 0) ? 'customer_phone_e164',
   'Manager order view contains customer contact information'
@@ -307,6 +317,69 @@ select is(
   public.deliver_restaurant_order(current_setting('test.order_id')::uuid),
   true,
   'Cashier/manager can deliver after every station item is ready'
+);
+
+select is(
+  (
+    select occupancy_status
+    from public.list_dining_table_occupancy()
+    where table_id = '66000000-0000-4000-8000-000000000001'
+  ),
+  'cooling',
+  'A delivered order starts the configured table release period'
+);
+
+insert into public.table_reservations (
+  id, restaurant_id, table_id, customer_name, phone_e164,
+  starts_at, ends_at, created_by
+)
+values (
+  '69000000-0000-4000-8000-000000000001',
+  '61000000-0000-4000-8000-000000000001',
+  '66000000-0000-4000-8000-000000000001',
+  'رزرو آزمون',
+  '+989140000002',
+  now(),
+  now() + interval '1 hour',
+  '60000000-0000-4000-8000-000000000001'
+);
+
+select is(
+  (
+    select occupancy_status
+    from public.list_dining_table_occupancy()
+    where table_id = '66000000-0000-4000-8000-000000000001'
+  ),
+  'reserved',
+  'A not-yet-arrived active reservation marks the table as reserved'
+);
+
+update public.table_reservations
+set arrived_at = now()
+where id = '69000000-0000-4000-8000-000000000001';
+
+select is(
+  (
+    select occupancy_status
+    from public.list_dining_table_occupancy()
+    where table_id = '66000000-0000-4000-8000-000000000001'
+  ),
+  'occupied',
+  'An arrived reservation occupies the table'
+);
+
+update public.table_reservations
+set status = 'cancelled', updated_at = now()
+where id = '69000000-0000-4000-8000-000000000001';
+
+select is(
+  (
+    select occupancy_status
+    from public.list_dining_table_occupancy()
+    where table_id = '66000000-0000-4000-8000-000000000001'
+  ),
+  'cooling',
+  'After a reservation ends, the delivered-order release period remains in force'
 );
 
 select is(
@@ -562,6 +635,16 @@ set delivered_at = now() - interval '25 hours'
 where id = current_setting('test.order_id')::uuid;
 
 select is(
+  (
+    select occupancy_status
+    from public.list_dining_table_occupancy()
+    where table_id = '66000000-0000-4000-8000-000000000001'
+  ),
+  'available',
+  'The table becomes available automatically after the configured release deadline'
+);
+
+select is(
   (public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64)) ->> 'can_send'),
   'false',
   'Chat becomes read-only 24 hours after delivery'
@@ -600,6 +683,105 @@ select throws_ok(
   '42501',
   'order_chat_access_denied',
   'A wrong customer token cannot open the conversations'
+);
+
+select set_config('test.recovery_challenge_id','71000000-0000-4000-8000-000000000001',true);
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select set_config('request.jwt.claim.role','service_role',true);
+
+select is(
+  public.create_customer_order_recovery_challenge(
+    current_setting('test.recovery_challenge_id')::uuid,
+    '+989140000001',
+    repeat('a',64),
+    repeat('b',64),
+    repeat('c',64)
+  )::text,
+  current_setting('test.recovery_challenge_id'),
+  'Service role can create a short-lived customer recovery challenge'
+);
+
+select set_config(
+  'test.recovery_result',
+  public.verify_customer_order_recovery_challenge(
+    current_setting('test.recovery_challenge_id')::uuid,
+    repeat('b',64)
+  )::text,
+  true
+);
+
+select is(
+  current_setting('test.recovery_result')::jsonb ->> 'valid',
+  'true',
+  'A matching one-time code verifies successfully'
+);
+
+select is(
+  jsonb_array_length(current_setting('test.recovery_result')::jsonb -> 'orders'),
+  1,
+  'Verified recovery returns the matching customer order history'
+);
+
+select set_config(
+  'test.recovered_token',
+  current_setting('test.recovery_result')::jsonb -> 'orders' -> 0 ->> 'access_token',
+  true
+);
+
+select is(
+  length(current_setting('test.recovered_token')),
+  64,
+  'Recovered order access tokens contain 256 bits of random material'
+);
+
+select is(
+  (
+    public.get_customer_order(
+      current_setting('test.order_id')::uuid,
+      current_setting('test.recovered_token')
+    ) ->> 'status'
+  ),
+  'delivered',
+  'The newly issued token can access the recovered order'
+);
+
+select ok(
+  public.get_customer_order(
+    current_setting('test.order_id')::uuid,
+    repeat('e',64)
+  ) is null,
+  'Recovery rotates the previous browser token'
+);
+
+select is(
+  public.verify_customer_order_recovery_challenge(
+    current_setting('test.recovery_challenge_id')::uuid,
+    repeat('b',64)
+  ) ->> 'valid',
+  'false',
+  'A successful recovery challenge cannot be reused'
+);
+
+select is(
+  public.create_customer_order_recovery_challenge(
+    '71000000-0000-4000-8000-000000000002',
+    '+989140000001',
+    repeat('a',64),
+    repeat('b',64),
+    repeat('d',64)
+  )::text,
+  '71000000-0000-4000-8000-000000000002',
+  'A new recovery challenge can be issued within the configured rate limit'
+);
+
+select is(
+  public.verify_customer_order_recovery_challenge(
+    '71000000-0000-4000-8000-000000000002',
+    repeat('f',64)
+  ) ->> 'valid',
+  'false',
+  'An incorrect one-time code is rejected'
 );
 
 reset role;
