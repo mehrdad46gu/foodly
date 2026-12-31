@@ -74,7 +74,7 @@ Do not paste the token into chat, GitHub issues, source files, workflow YAML, or
 
 If either secret is missing, the scheduled or manually triggered workflow fails with an explicit configuration error. It does not report a green backup-health result without inspecting the project. A `403` usually indicates a missing token permission or insufficient project access; verify the fine-grained token scope. A missing/invalid project ref should be corrected from the project URL.
 
-The 36-hour freshness threshold is an operational stale-backup alarm with a 12-hour grace beyond a nominal daily cycle; it is not a guarantee that the actual RPO is 36 hours or less. The provisional RPO target remains 24 hours, but daily snapshot timing and provider scheduling can affect the achieved recovery point. A tighter RPO requires evaluating PITR and validating it in a restore drill. Do not promise the target until that drill measures it.
+The 36-hour freshness threshold is an operational stale-backup alarm with a 12-hour grace beyond a nominal daily cycle; it is not a guarantee that the actual RPO is 36 hours or less. The provisional RPO target remains 24 hours, but daily snapshot timing and provider scheduling can affect the achieved recovery point. A tighter RPO requires evaluating PITR and validating it in a restore drill. Do not promise the target until that drill measures it. The checker uses each backup record's `inserted_at` field for freshness; the supplementary `physical_backup_data` date fields are reported as available/unavailable but are not required to validate a listed completed backup. If the API returns no `COMPLETED` records, the check fails with an explicit plan/export warning rather than reporting green.
 
 API reference: https://supabase.com/docs/reference/api/v1-list-all-backups
 
@@ -164,3 +164,27 @@ Never paste API tokens, database URLs, customer records, backup downloads, or ra
 ## 7. Current implementation boundary
 
 The repository contains the backup metadata checker, unit tests, a scheduled/manual GitHub workflow, and this runbook. The repository does not yet have a hosted Supabase project linked, configured GitHub secrets, an independent Storage object backup target, or a completed restore drill. Those are explicit release gates, not implied by green CI.
+
+
+### Free-plan logical export procedure (manual until secure off-site automation is configured)
+
+Supabase documents manual CLI exports for Free projects. The current CLI guide requires Supabase CLI and Docker, plus the database connection string from the Dashboard's **Connect** panel. Keep that connection string in a local environment variable or password manager; never paste it into chat, a GitHub issue, a source file, or terminal output.
+
+Run the three documented exports from a trusted computer with Docker installed:
+
+```bash
+supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+```
+
+These files contain database structure, application data, and role definitions. They are sensitive and must be encrypted before being moved or stored outside the trusted computer. The Foodly GitHub repository is public: **never commit raw SQL dumps or upload unencrypted dumps as Actions artifacts**.
+
+Coverage limitation: Supabase's CLI dump excludes managed `auth` and `storage` schemas by default. It is not a full-project backup. It does not back up Storage object bytes, Auth users/configuration, project settings, Edge Functions, or integration secrets. Storage objects, Auth recovery, and project configuration need separately designed and tested procedures. If Supabase Vault is used, its secrets need a separate export; the official CLI guide warns that the generated Vault export contains plaintext secrets and must be protected.
+
+Do not treat these manual SQL files as a complete Foodly recovery plan. Before production data is accepted, configure encrypted off-site storage, define a separate Storage object backup, document Auth recovery, and complete an isolated restore drill. The CLI commands above are the provider-documented starting point for the database portion only.
+
+References:
+- https://supabase.com/kb/faqs/platform/free-plan-backups
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+- https://supabase.com/docs/reference/cli/supabase-config
