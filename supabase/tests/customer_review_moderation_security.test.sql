@@ -240,6 +240,11 @@ select is(
   'Open reports are resolved as actioned when the review is hidden'
 );
 
+reset role;
+set local role anon;
+select set_config('request.jwt.claims','{"role":"anon"}',true);
+select set_config('request.jwt.claim.role','anon',true);
+
 select is(
   jsonb_array_length(public.get_public_food_reviews('a2000000-0000-4000-8000-000000000001')),
   0,
