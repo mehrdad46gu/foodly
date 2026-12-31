@@ -202,11 +202,42 @@ export function MenuOrdering({
     return () => window.clearTimeout(timer);
   }, [cart, attempt, cartReady, qrToken]);
 
+  const itemsByCategory = useMemo(() => {
+    const grouped = new Map<string, MenuItem[]>();
+    for (const category of categories) grouped.set(category.id, []);
+
+    for (const item of items) {
+      grouped.get(item.category_id)?.push(item);
+    }
+
+    for (const groupedItems of grouped.values()) {
+      groupedItems.sort((a, b) => {
+        const availableOrder = Number(b.is_available) - Number(a.is_available);
+        return availableOrder || a.sort_order - b.sort_order;
+      });
+    }
+
+    return grouped;
+  }, [categories, items]);
+
+  const quantitiesByItem = useMemo(() => {
+    const quantities = new Map<string, number>();
+    for (const line of cart) {
+      quantities.set(line.itemId, (quantities.get(line.itemId) ?? 0) + line.quantity);
+    }
+    return quantities;
+  }, [cart]);
+
+  const pricesByItem = useMemo(
+    () => new Map(items.map((item) => [item.id, item.price_toman])),
+    [items],
+  );
+
   const totalQuantity = useMemo(() => cart.reduce((sum, line) => sum + line.quantity, 0), [cart]);
-  const totalPrice = useMemo(() => cart.reduce((sum, line) => {
-    const item = items.find((entry) => entry.id === line.itemId);
-    return sum + (item?.price_toman ?? 0) * line.quantity;
-  }, 0), [cart, items]);
+  const totalPrice = useMemo(() => cart.reduce(
+    (sum, line) => sum + (pricesByItem.get(line.itemId) ?? 0) * line.quantity,
+    0,
+  ), [cart, pricesByItem]);
 
   function add(itemId: string) {
     setCart((current) => {
@@ -393,11 +424,7 @@ export function MenuOrdering({
   return <>
     <div className="space-y-10 py-8 sm:py-10">
       {categories.map((category) => {
-        const grouped = items.filter((item) => item.category_id === category.id).sort((a, b) => {
-          const availableOrder = Number(b.is_available) - Number(a.is_available);
-          if (availableOrder) return availableOrder;
-          return a.sort_order - b.sort_order;
-        });
+        const grouped = itemsByCategory.get(category.id) ?? [];
         if (!grouped.length) return null;
         return <section key={category.id} id={"category-" + category.id} className="scroll-mt-24">
           <div className="mb-4 flex items-end justify-between">
@@ -406,12 +433,9 @@ export function MenuOrdering({
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {grouped.map((item) => {
-              const itemQuantity = cart.reduce(
-                (sum, entry) => sum + (entry.itemId === item.id ? entry.quantity : 0),
-                0
-              );
+              const itemQuantity = quantitiesByItem.get(item.id) ?? 0;
               return <article key={item.id} className={"overflow-hidden rounded-2xl border transition " + cardClass + (!item.is_available ? " opacity-70" : " hover:-translate-y-0.5 hover:shadow-lg")}>
-                {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-40 w-full object-cover sm:h-44" /> : <div className={"grid h-32 place-items-center text-3xl " + (dark ? "bg-white/5 text-white/20" : "bg-[#f5eee5] text-[#d3a17e]")}>✳</div>}
+                {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" decoding="async" fetchPriority="low" className="h-40 w-full object-cover sm:h-44" /> : <div className={"grid h-32 place-items-center text-3xl " + (dark ? "bg-white/5 text-white/20" : "bg-[#f5eee5] text-[#d3a17e]")}>✳</div>}
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-black">{item.name}</h3>{!item.is_available && <span className="shrink-0 rounded-full bg-[#f4e8e2] px-2 py-1 text-[9px] font-bold text-[#a75d43]">ناموجود</span>}</div>
                   {item.description && <p className={"mt-2 min-h-10 text-[11px] leading-6 " + mutedClass}>{item.description}</p>}
