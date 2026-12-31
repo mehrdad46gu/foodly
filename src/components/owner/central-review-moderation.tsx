@@ -259,10 +259,10 @@ export function CentralReviewModeration({
       </div>
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <MetricCard label="کل پرونده‌ها" value={stats.total} note="نظرهای گزارش‌شده" icon="inbox" accent="bg-[#d9a06e]" />
+        <MetricCard label="پرونده‌های بارگذاری‌شده" value={stats.total} note="گروه‌بندی‌شده از آخرین ۴۰۰ گزارش" icon="inbox" accent="bg-[#d9a06e]" />
         <MetricCard label="باز یا در حال بررسی" value={stats.open} note="نیازمند تصمیم" icon="clock" accent="bg-[#d79e49]" />
         <MetricCard label="نظرهای پنهان‌شده" value={stats.hidden} note="خارج از انتشار عمومی" icon="eye" accent="bg-[#7896b3]" />
-        <MetricCard label="کل گزارش‌ها" value={stats.reports} note="گزارش‌های یکتا از سفارش‌ها" icon="flag" accent="bg-[#a38fc4]" />
+        <MetricCard label="گزارش‌های بارگذاری‌شده" value={stats.reports} note="داده‌های آخرین ۴۰۰ گزارش" icon="flag" accent="bg-[#a38fc4]" />
       </div>
 
       {initialError && (
