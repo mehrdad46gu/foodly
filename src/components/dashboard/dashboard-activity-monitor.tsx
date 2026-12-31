@@ -28,7 +28,7 @@ function readPreferences(key: string): Preferences {
       sound: value.sound !== false,
     };
   } catch {
-    return { newOrders: true, allReady: true, sound: true };
+    return { newOrders: true, allReady: true, tableReleased: true, sound: true };
   }
 }
 
