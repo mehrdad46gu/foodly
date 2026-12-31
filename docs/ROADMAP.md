@@ -310,18 +310,24 @@ https://github.com/mehrdad46gu/foodly/actions/runs/52823771194
 - [x] مستندسازی دامنهٔ dump در Supabase CLI؛ schemaهای مدیریت‌شدهٔ auth و storage و schemaهای ساخته‌شده توسط افزونه‌ها از خروجی CLI حذف می‌شوند؛ داده و تعریف این بخش‌ها باید جداگانه بازیابی شوند
 - [x] ادغام PR شمارهٔ ۱۷ و موفقیت CI اصلی پس از ادغام
 - [x] ادغام PR شمارهٔ ۱۸ برای اصلاح اعتبارسنجی physical_backup_data و موفقیت CI اصلی
-- [ ] تکمیل CI و ادغام زیرمرحلهٔ خروجی‌گیری رمزنگاری‌شدهٔ دیتابیس
+- [x] ادغام PR شمارهٔ ۱۹ برای export رمزنگاری‌شدهٔ PostgreSQL و آزمون round-trip آرشیو
+- [x] ادغام PR شمارهٔ ۲۱ برای اصلاح دامنهٔ dump و آزمون انتهابه‌انتهای شبیه‌سازی‌شده؛ CI کامل PR موفق شد
+- [x] انتخاب فنی Backblaze B2 به‌عنوان مقصد پیشنهادی S3-compatible با EU Central و Object Lock Compliance؛ حساب واقعی هنوز ساخته/تأیید نشده است
+- [x] افزودن preflight بررسی Default Bucket Retention در حالت COMPLIANCE پیش از ایجاد dump
+- [x] افزودن بررسی Object Lock هر شیء پس از آپلود؛ شکست در صورت نبود mode یا تاریخ انقضای آینده
+- [ ] تکمیل CI و ادغام زیرمرحلهٔ بررسی Object Lock
+- [ ] ایجاد حساب B2 و bucket خصوصی در EU Central (Amsterdam) توسط صاحب حساب/والد یا سرپرست؛ انتخاب منطقه هنگام ساخت حساب برگشت‌ناپذیر است
+- [ ] تصویب دورهٔ نگهداری Compliance و فعال‌سازی Object Lock؛ این تنظیم بعد از فعال‌سازی قابل غیرفعال‌کردن نیست
 - [ ] ساخت کلید age روی دستگاه مطمئن و نگهداری آفلاین کلید خصوصی بازیابی
-- [ ] ساخت bucket خصوصی در مقصد مستقل S3-compatible و ایجاد اعتبارنامهٔ محدود به همان bucket/prefix
-- [ ] ثبت SUPABASE_DB_URL، BACKUP_AGE_RECIPIENT و مشخصات مقصد S3 در GitHub Actions Secrets؛ فعال‌سازی متغیر FOODLY_BACKUP_ENABLED فقط پس از موفقیت آزمون دستی
-- [ ] اجرای موفق Workflow واقعی: export roles/schema/data، رمزنگاری، upload و بررسی اندازهٔ شیء
-- [ ] تعیین retention در مقصد خارجی پس از تصویب سیاست نگهداری؛ تا آن زمان فایل‌های قدیمی خودکار حذف نمی‌شوند
+- [ ] ایجاد app key محدود به bucket و prefix با مجوز read/list/write و خواندن retention؛ بدون مجوز delete یا تغییر retention
+- [ ] ثبت SUPABASE_DB_URL، BACKUP_AGE_RECIPIENT و مشخصات B2 در GitHub Actions Secrets؛ فعال‌سازی متغیر FOODLY_BACKUP_ENABLED فقط پس از موفقیت آزمون واقعی
+- [ ] اجرای موفق Workflow واقعی: export roles/schema/data، رمزنگاری، upload، بررسی اندازه و تأیید Compliance retention
 - [ ] طراحی و اجرای بکاپ جداگانهٔ metadata و بایت‌های Supabase Storage؛ CLI db dump به‌طور پیش‌فرض schema مدیریت‌شدهٔ storage را نیز حذف می‌کند
 - [ ] طراحی و مستندسازی بازیابی مستقل Auth users/identities، provider settings، JWT/API keys و policy/triggerهای سفارشی؛ هیچ‌کدام از ردیف‌های schema مدیریت‌شدهٔ auth در data.sql نیستند
 - [ ] اجرای restore drill در پروژهٔ staging جداگانه و بررسی RLS، نقش‌ها، داده‌های نمونه و رفتار برنامه
 - [ ] ثبت نتیجهٔ تمرین، RPO/RTO اندازه‌گیری‌شده و تأیید بازیابی
 
-مرز ادعا: CI فقط صحت کد، آزمون رمزنگاری و آزمون‌های دیتابیس محلی را بررسی می‌کند. تا وقتی مقصد مستقل و Secrets لازم تنظیم نشده و Workflow واقعی با موفقیت upload و HEAD verification را انجام نداده، بکاپ خارجی فعال محسوب نمی‌شود. Supabase CLI schemaهای auth و storage و schemaهای افزونه‌ها را از dump حذف می‌کند؛ بنابراین این خروجی Auth users/identities یا Storage metadata/object bytes را پوشش نمی‌دهد. بازیابی این موارد، تنظیمات Auth/پروژه، policy/triggerهای سفارشی و بازیابی کامل تا پایان مراحل جداگانه تأیید نخواهد شد. داده‌های کاربردی موجود در dump نیز باید مانند اطلاعات محرمانهٔ مشتریان و کسب‌وکار محافظت شوند.
+مرز ادعا: CI فقط صحت کد، آزمون رمزنگاری، شبیه‌سازی S3 و آزمون‌های دیتابیس محلی را بررسی می‌کند. تا وقتی مقصد مستقل و Secrets لازم تنظیم نشده و Workflow واقعی با موفقیت upload، HEAD verification و تأیید Compliance retention را انجام نداده، بکاپ خارجی فعال محسوب نمی‌شود. Supabase CLI schemaهای auth و storage و schemaهای افزونه‌ها را از dump حذف می‌کند؛ بنابراین این خروجی Auth users/identities یا Storage metadata/object bytes را پوشش نمی‌دهد. بازیابی این موارد، تنظیمات Auth/پروژه، policy/triggerهای سفارشی و بازیابی کامل تا پایان مراحل جداگانه تأیید نخواهد شد. داده‌های کاربردی موجود در dump نیز باید مانند اطلاعات محرمانهٔ مشتریان و کسب‌وکار محافظت شوند.
 
 سیاست فعلی: پاک‌سازی خودکار بکاپ‌های خارجی در این نسخه پیاده‌سازی نشده است. دورهٔ نگهداری و حذف باید پس از تعیین الزامات عملیاتی و حقوقی تصویب شود.
 ### بخش‌های بعدی مرحلهٔ ۹
