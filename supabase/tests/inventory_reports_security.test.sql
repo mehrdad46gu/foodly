@@ -1,6 +1,6 @@
 begin;
 
-select plan(23);
+select plan(24);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -155,7 +155,7 @@ select set_config('request.jwt.claim.role','authenticated',true);
 
 select set_config(
   'test.ingredient_id',
-  public.create_inventory_ingredient('قهوهٔ سبز','g',2,6,10)::text,
+  public.create_inventory_ingredient('قهوهٔ سبز','g',2,6,10000)::text,
   true
 );
 
@@ -192,7 +192,7 @@ select is(
   public.record_inventory_purchase(
     current_setting('test.ingredient_id')::uuid,
     6,
-    120,
+    120000,
     'خرید آزمون'
   ),
   true,
