@@ -50,10 +50,10 @@ export default async function OwnerRestaurantsPage() {
         { data: [], error: null },
       ];
 
-  const subscriptionByOwner = new Map(
+  const subscriptionByOwner = new Map<string, SubscriptionRecord>(
     ((subscriptionsResult.data ?? []) as SubscriptionRecord[]).map((row) => [row.owner_user_id, row]),
   );
-  const profileByOwner = new Map(
+  const profileByOwner = new Map<string, ProfileRecord>(
     ((profilesResult.data ?? []) as ProfileRecord[]).map((row) => [row.id, row]),
   );
 
