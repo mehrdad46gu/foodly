@@ -41,6 +41,7 @@ test("accepts a recent completed backup and reports PITR state", () => {
   assert.equal(result.ageHours, 4);
   assert.equal(result.pitrEnabled, true);
   assert.equal(result.isPhysicalBackup, true);
+  assert.equal(result.physicalBackupMetadataAvailable, true);
   assert.equal(result.maxAgeHours, DEFAULT_MAX_AGE_HOURS);
 });
 
@@ -55,10 +56,10 @@ test("selects the newest completed backup and ignores failed records", () => {
   assert.equal(result.isPhysicalBackup, false);
 });
 
-test("fails when there is no completed backup", () => {
+test("fails when there is no completed backup and explains the Free-plan limitation", () => {
   assert.throws(
     () => evaluateBackupStatus(payload([backup(1, "FAILED")]), { nowMs }),
-    /No completed database backup/
+    /No completed database backup[\s\S]*Free plan does not include automatic daily backups/
   );
 });
 
@@ -88,20 +89,40 @@ test("fails closed when a completed backup has an invalid timestamp", () => {
   );
 });
 
-test("rejects unknown backup statuses and incomplete physical metadata", () => {
+test("rejects unknown backup statuses", () => {
   assert.throws(
     () => evaluateBackupStatus(payload([backup(1, "UNKNOWN")]), { nowMs }),
     /unknown backup status/
   );
-  assert.throws(
-    () => evaluateBackupStatus(
-      payload([backup(1)], {
-        physical_backup_data: { earliest_physical_backup_date_unix: 0 },
-      }),
-      { nowMs }
-    ),
-    /invalid physical backup metadata/
+});
+
+test("accepts a valid recent backup when physical date metadata is omitted", () => {
+  const result = evaluateBackupStatus(
+    payload([backup(5)], { physical_backup_data: undefined }),
+    { nowMs }
   );
+
+  assert.equal(result.ageHours, 5);
+  assert.equal(result.physicalBackupMetadataAvailable, false);
+});
+
+test("accepts a valid recent backup when physical date metadata is null or incomplete", () => {
+  for (const physicalBackupData of [
+    null,
+    {},
+    { earliest_physical_backup_date_unix: 0 },
+    {
+      earliest_physical_backup_date_unix: null,
+      latest_physical_backup_date_unix: null,
+    },
+  ]) {
+    const result = evaluateBackupStatus(
+      payload([backup(6)], { physical_backup_data: physicalBackupData }),
+      { nowMs }
+    );
+    assert.equal(result.ageHours, 6);
+    assert.equal(result.physicalBackupMetadataAvailable, false);
+  }
 });
 
 test("fails closed on malformed API response and invalid policy values", () => {
