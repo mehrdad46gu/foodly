@@ -28,21 +28,22 @@ export function evaluateBackupStatus(payload, options = {}) {
     payload.region.trim().length === 0 ||
     typeof payload.walg_enabled !== "boolean" ||
     typeof payload.pitr_enabled !== "boolean" ||
-    !Array.isArray(payload.backups) ||
-    !payload.physical_backup_data ||
-    typeof payload.physical_backup_data !== "object" ||
-    Array.isArray(payload.physical_backup_data)
+    !Array.isArray(payload.backups)
   ) {
     throw new Error("Supabase returned an incomplete backup status response.");
   }
 
+  // Physical date metadata is not used to calculate freshness. The backup
+  // records below are authoritative for that check. Keep monitoring useful
+  // when the API omits or cannot populate these supplementary fields.
   const physicalBackupData = payload.physical_backup_data;
-  if (
-    !Number.isSafeInteger(physicalBackupData.earliest_physical_backup_date_unix) ||
-    !Number.isSafeInteger(physicalBackupData.latest_physical_backup_date_unix)
-  ) {
-    throw new Error("Supabase returned invalid physical backup metadata.");
-  }
+  const physicalBackupMetadataAvailable = Boolean(
+    physicalBackupData &&
+    typeof physicalBackupData === "object" &&
+    !Array.isArray(physicalBackupData) &&
+    Number.isSafeInteger(physicalBackupData.earliest_physical_backup_date_unix) &&
+    Number.isSafeInteger(physicalBackupData.latest_physical_backup_date_unix)
+  );
 
   const allowedStatuses = new Set([
     "COMPLETED",
@@ -68,7 +69,7 @@ export function evaluateBackupStatus(payload, options = {}) {
     }
     if (
       typeof item.inserted_at !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(item.inserted_at) ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(item.inserted_at) ||
       !Number.isFinite(Date.parse(item.inserted_at))
     ) {
       throw new Error("Supabase returned an invalid inserted_at timestamp at index " + index + ".");
@@ -84,7 +85,10 @@ export function evaluateBackupStatus(payload, options = {}) {
     }));
 
   if (completed.length === 0) {
-    throw new Error("No completed database backup was returned by Supabase.");
+    throw new Error(
+      "No completed database backup was returned by Supabase. Verify the plan and the Dashboard backup list. " +
+      "The Free plan does not include automatic daily backups; Free projects need a separate export and off-site backup process."
+    );
   }
 
   const latest = completed.reduce((current, candidate) =>
@@ -115,6 +119,7 @@ export function evaluateBackupStatus(payload, options = {}) {
     failedBackupCount: failedCount,
     pitrEnabled: payload.pitr_enabled,
     walGEnabled: payload.walg_enabled,
+    physicalBackupMetadataAvailable,
     maxAgeHours,
   };
 }
@@ -173,9 +178,10 @@ function formatSummary(report) {
     "Failed records returned: " + report.failedBackupCount,
     "PITR enabled: " + report.pitrEnabled,
     "WAL-G enabled: " + report.walGEnabled,
+    "Physical backup date metadata available: " + report.physicalBackupMetadataAvailable,
     "",
-    "This check validates backup metadata only. It does not perform or prove a restore."
-  ].join("\n");
+    "This check validates provider-reported backup metadata only. It does not perform or prove a restore."
+  ].join("\\n");
 }
 
 async function main() {
@@ -192,7 +198,7 @@ async function main() {
   console.log(summary);
 
   if (process.env.GITHUB_STEP_SUMMARY) {
-    await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n", "utf8");
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\\n", "utf8");
   }
 }
 
