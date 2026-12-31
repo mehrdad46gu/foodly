@@ -42,14 +42,6 @@ function tehranDateTimeToIso(value: string): string | null {
   return date.toISOString();
 }
 
-function announcementError(code: string | undefined): string {
-  if (code === "55000") return "وضعیت اطلاعیه تغییر کرده است. صفحه را تازه‌سازی کنید.";
-  if (code === "22023") return "اطلاعات اطلاعیه یا زمان‌بندی معتبر نیست.";
-  if (code === "P0002") return "اطلاعیهٔ انتخاب‌شده پیدا نشد.";
-  if (code === "42501") return "احراز هویت مالک مرکزی تأیید نشد.";
-  return "ذخیره یا انتشار اطلاعیه انجام نشد. دوباره وضعیت را بررسی کنید.";
-}
-
 function fail(code: string | undefined): never {
   redirect("/owner/announcements?error=" + (code === "55000" ? "state" : code === "22023" ? "input" : "operation"));
 }
