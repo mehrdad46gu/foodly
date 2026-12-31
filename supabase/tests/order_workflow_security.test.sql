@@ -353,6 +353,20 @@ select is(
 
 select is(
   (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      repeat('e',64),
+      current_setting('test.order_item_a')::uuid,
+      '81000000-0000-4000-8000-000000000002',
+      'لطفاً این غذا را بدون سس آماده کنید.'
+    ) ->> 'sender_role'
+  ),
+  'customer',
+  'Customer can message the cook assigned to a specific food'
+);
+
+select is(
+  (
     public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64))
       -> 'general' -> 0 ->> 'id'
   ),
