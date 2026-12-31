@@ -57,6 +57,7 @@ export default async function OwnerSubscriptionsPage({ searchParams }: Props) {
             <p className="mt-2 text-xs text-[#818a91]">پنل مدیریت مرکزی اشتراک‌ها · {profile.full_name ?? "مالک Foodly"}</p>
           </div>
           <nav className="flex items-center gap-2">
+            <Link href="/owner" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">داشبورد مرکزی</Link>
             <Link href="/owner/reviews" className="rounded-xl border border-[#e6ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f] hover:text-[#b65b31]">رسیدگی به گزارش‌ها</Link>
             <Link href="/owner/messages" className="rounded-xl border border-[#e6ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f] hover:text-[#b65b31]">مرکز پیامک‌ها</Link>
             <Link href="/subscription" className="text-sm font-semibold text-[#bd5b2e] hover:underline">صفحه اشتراک مدیر رستوران</Link>
