@@ -90,11 +90,11 @@ function changeText(current: string, previous: string): string {
   try {
     const nowValue = BigInt(current);
     const previousValue = BigInt(previous);
-    if (previousValue === 0n) return nowValue === 0n ? "بدون تغییر نسبت به دورهٔ قبل" : "دورهٔ قبل صفر بوده است";
-    const tenths = ((nowValue - previousValue) * 1000n) / previousValue;
-    const sign = tenths > 0n ? "+" : "";
-    const absolute = tenths < 0n ? -tenths : tenths;
-    return `${sign}${tenths < 0n ? "-" : ""}${absolute / 10n}.${absolute % 10n}٪ نسبت به دورهٔ قبل`;
+    if (previousValue === BigInt(0)) return nowValue === BigInt(0) ? "بدون تغییر نسبت به دورهٔ قبل" : "دورهٔ قبل صفر بوده است";
+    const tenths = ((nowValue - previousValue) * BigInt(1000)) / previousValue;
+    const sign = tenths > BigInt(0) ? "+" : "";
+    const absolute = tenths < BigInt(0) ? -tenths : tenths;
+    return `${sign}${tenths < BigInt(0) ? "-" : ""}${absolute / BigInt(10)}.${absolute % BigInt(10)}٪ نسبت به دورهٔ قبل`;
   } catch {
     return "مقایسه در دسترس نیست";
   }
@@ -159,11 +159,11 @@ export default async function OwnerFinancePage({ searchParams }: { searchParams:
     const gross = BigInt(row.gross_toman || "0");
     const refunds = BigInt(row.refunds_toman || "0");
     return gross > max ? (gross > refunds ? gross : refunds) : refunds > max ? refunds : max;
-  }, 1n);
+  }, BigInt(1));
   const barHeight = (value: string) => {
     const amount = BigInt(value || "0");
-    if (amount === 0n) return 0;
-    const percent = Number((amount * 10000n) / maxBarValue) / 100;
+    if (amount === BigInt(0)) return 0;
+    const percent = Number((amount * BigInt(10000)) / maxBarValue) / 100;
     return Math.max(2, percent);
   };
 
