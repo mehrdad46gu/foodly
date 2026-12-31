@@ -80,6 +80,30 @@ test("fails on a timestamp far in the future", () => {
   );
 });
 
+test("fails closed when a completed backup has an invalid timestamp", () => {
+  const malformed = { ...backup(1), inserted_at: "not-a-timestamp" };
+  assert.throws(
+    () => evaluateBackupStatus(payload([backup(30), malformed]), { nowMs }),
+    /invalid inserted_at timestamp/
+  );
+});
+
+test("rejects unknown backup statuses and incomplete physical metadata", () => {
+  assert.throws(
+    () => evaluateBackupStatus(payload([backup(1, "UNKNOWN")]), { nowMs }),
+    /unknown backup status/
+  );
+  assert.throws(
+    () => evaluateBackupStatus(
+      payload([backup(1)], {
+        physical_backup_data: { earliest_physical_backup_date_unix: 0 },
+      }),
+      { nowMs }
+    ),
+    /invalid physical backup metadata/
+  );
+});
+
 test("fails closed on malformed API response and invalid policy values", () => {
   assert.throws(() => evaluateBackupStatus({ backups: [] }, { nowMs }), /incomplete/);
   assert.throws(() => evaluateBackupStatus(payload([backup(1)]), { nowMs, maxAgeHours: 0 }), /between 1 and 720/);
