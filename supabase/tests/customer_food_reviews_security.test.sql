@@ -188,7 +188,7 @@ set local role anon;
 select throws_ok(
   $$select public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000003', repeat('c',64),
-    '86000000-0000-4000-8000-000000000001', 5, 'نظر پیش از تحویل'
+    '86000000-0000-4000-8000-000000000001', 5::smallint, 'نظر پیش از تحویل'
   )$$,
   '55000',
   'customer_review_order_not_delivered',
@@ -198,7 +198,7 @@ select throws_ok(
 select throws_ok(
   $$select public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000001', repeat('a',64),
-    '86000000-0000-4000-8000-000000000002', 5, 'غذای سفارش‌داده‌نشده'
+    '86000000-0000-4000-8000-000000000002', 5::smallint, 'غذای سفارش‌داده‌نشده'
   )$$,
   '42501',
   'customer_review_item_not_ordered',
@@ -209,7 +209,7 @@ select set_config(
   'test.review_id',
   (public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000001', repeat('a',64),
-    '86000000-0000-4000-8000-000000000001', 5, 'قهوه بسیار خوب بود'
+    '86000000-0000-4000-8000-000000000001', 5::smallint, 'قهوه بسیار خوب بود'
   ) ->> 'id'),
   true
 );
@@ -224,7 +224,7 @@ select is(
 select is(
   (public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000001', repeat('a',64),
-    '86000000-0000-4000-8000-000000000001', 4, 'نظر ویرایش‌شده'
+    '86000000-0000-4000-8000-000000000001', 4::smallint, 'نظر ویرایش‌شده'
   ) ->> 'id'),
   current_setting('test.review_id'),
   'Saving again within the edit period updates the same review'
@@ -282,7 +282,7 @@ set local role anon;
 select throws_ok(
   $test$select public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000002', repeat('b',64),
-    '86000000-0000-4000-8000-000000000001', 4, 'ویرایش دیرهنگام'
+    '86000000-0000-4000-8000-000000000001', 4::smallint, 'ویرایش دیرهنگام'
   )$test$,
   '55000',
   'customer_review_edit_window_closed',
