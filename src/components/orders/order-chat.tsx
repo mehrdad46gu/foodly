@@ -114,13 +114,13 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
   );
   const isGeneral = mode !== "station" && !focusItemId && selectedThread === "general";
   const messages = isGeneral ? (chat?.general ?? []) : (selectedItem?.messages ?? []);
-  const canSend = Boolean(chat?.can_send && (isGeneral || (selectedItem && chat.order_status !== "registered")));
+  const canSend = Boolean(chat?.can_send && (isGeneral || (selectedItem && chat?.order_status !== "registered")));
   const tokenMissing = mode === "customer" && tokenReady && !customerToken;
   const sendClosedText = chat?.order_status === "registered" && !isGeneral
     ? "گفت‌وگوی اختصاصی غذا پس از تأیید سفارش توسط صندوق فعال می‌شود."
     : chat?.order_status === "delivered" && !chat.can_send
       ? "مهلت ۲۴ساعتهٔ گفت‌وگو به پایان رسیده است. پیام‌های قبلی همچنان قابل مشاهده‌اند."
-      : "ارسال پیام برای این سفارش بسته است. تاریخچهٔ قبلی همچنان قابل مشاهده است."
+      : "ارسال پیام برای این سفارش بسته است. تاریخچهٔ قبلی همچنان قابل مشاهده است.";
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
