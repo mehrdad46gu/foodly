@@ -29,7 +29,6 @@ type SubscriptionRecord = {
   created_at: string;
 };
 
-type ProfileRecord = { full_name: string | null };
 type MemberRecord = { role: "manager" | "cashier" | "station"; status: "active" | "suspended" | "removed" };
 type StationRecord = { id: string; name: string; is_active: boolean };
 
