@@ -1,6 +1,6 @@
 begin;
 
-select plan(36);
+select plan(41);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -24,6 +24,12 @@ values
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated', 'station-b@foodly.test', 'not-a-real-password-hash',
   now(), '+989130000003', now(), now(), now(), '{}'::jsonb, '{}'::jsonb
+),
+(
+  '60000000-0000-4000-8000-000000000004',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'order-cashier@foodly.test', 'not-a-real-password-hash',
+  now(), '+989130000004', now(), now(), now(), '{}'::jsonb, '{}'::jsonb
 );
 
 insert into public.restaurants (id, owner_user_id, name, slug, status)
@@ -56,6 +62,11 @@ values
   '61000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000003',
   'station', 'active', '63000000-0000-4000-8000-000000000002', now()
+),
+(
+  '61000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000004',
+  'cashier', 'active', null, now()
 );
 
 insert into public.subscriptions (owner_user_id, restaurant_id, status, starts_at, expires_at)
@@ -69,13 +80,15 @@ insert into public.trusted_devices (id, user_id, token_hash, device_name, user_a
 values
 ('62500000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001',repeat('a',64),'manager device','test'),
 ('62500000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000002',repeat('b',64),'station A device','test'),
-('62500000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000003',repeat('c',64),'station B device','test');
+('62500000-0000-4000-8000-000000000003','60000000-0000-4000-8000-000000000003',repeat('c',64),'station B device','test'),
+('62500000-0000-4000-8000-000000000004','60000000-0000-4000-8000-000000000004',repeat('f',64),'cashier device','test');
 
 insert into public.device_sessions (user_id, session_id, trusted_device_id, device_name, user_agent)
 values
 ('60000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001','62500000-0000-4000-8000-000000000001','manager device','test'),
 ('60000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','62500000-0000-4000-8000-000000000002','station A device','test'),
-('60000000-0000-4000-8000-000000000003','62000000-0000-4000-8000-000000000003','62500000-0000-4000-8000-000000000003','station B device','test');
+('60000000-0000-4000-8000-000000000003','62000000-0000-4000-8000-000000000003','62500000-0000-4000-8000-000000000003','station B device','test'),
+('60000000-0000-4000-8000-000000000004','62000000-0000-4000-8000-000000000004','62500000-0000-4000-8000-000000000004','cashier device','test');
 
 insert into public.restaurant_settings (restaurant_id, ordering_enabled, public_menu_enabled)
 values ('61000000-0000-4000-8000-000000000001', true, true)
@@ -203,6 +216,43 @@ select is(
 select ok(
   (public.list_restaurant_orders(20) -> 0) ? 'customer_phone_e164',
   'Manager order view contains customer contact information'
+);
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000004","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000004"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000004',true);
+
+select is(
+  jsonb_array_length(public.get_order_chat(current_setting('test.order_id')::uuid, null) -> 'items'),
+  2,
+  'Cashier can see all item-specific conversations'
+);
+
+select is(
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      null,
+      null,
+      '81000000-0000-4000-8000-000000000009',
+      'صندوق در حال بررسی پیام شماست.'
+    ) ->> 'sender_role'
+  ),
+  'cashier',
+  'Cashier can reply in the general conversation'
+);
+
+select is(
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      null,
+      current_setting('test.order_item_b')::uuid,
+      '81000000-0000-4000-8000-000000000010',
+      'صندوق پیام شما را به آشپزخانه منتقل کرد.'
+    ) ->> 'sender_role'
+  ),
+  'cashier',
+  'Cashier can reply in a food-specific conversation'
 );
 
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000002"}',true);
@@ -442,6 +492,12 @@ select is(
   'Station A sees only its own food conversation'
 );
 
+select ok(
+  not (public.get_order_chat(current_setting('test.order_id')::uuid, null) ? 'customer_name')
+  and not (public.get_order_chat(current_setting('test.order_id')::uuid, null) ? 'customer_phone_e164'),
+  'Station chat payload does not contain customer identity or phone'
+);
+
 select is(
   (
     public.send_order_chat_message(
@@ -528,6 +584,17 @@ select throws_ok(
   '55000',
   'order_chat_closed',
   'Customer cannot send a new message after the 24-hour delivery window'
+);
+
+select throws_ok(
+  format(
+    'select public.get_order_chat(%L::uuid, %L)',
+    current_setting('test.order_id'),
+    repeat('f',64)
+  ),
+  '42501',
+  'order_chat_access_denied',
+  'A wrong customer token cannot open the conversations'
 );
 
 reset role;
