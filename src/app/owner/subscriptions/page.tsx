@@ -56,7 +56,10 @@ export default async function OwnerSubscriptionsPage({ searchParams }: Props) {
             <Link href="/" className="text-xl font-black text-[#202a32]">foodly<span className="text-[#ef783d]">.</span></Link>
             <p className="mt-2 text-xs text-[#818a91]">پنل مدیریت مرکزی اشتراک‌ها · {profile.full_name ?? "مالک Foodly"}</p>
           </div>
-          <Link href="/subscription" className="text-sm font-semibold text-[#bd5b2e] hover:underline">صفحه اشتراک مدیر رستوران</Link>
+          <nav className="flex items-center gap-2">
+            <Link href="/owner/reviews" className="rounded-xl border border-[#e6ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f] hover:text-[#b65b31]">رسیدگی به گزارش‌ها</Link>
+            <Link href="/subscription" className="text-sm font-semibold text-[#bd5b2e] hover:underline">صفحه اشتراک مدیر رستوران</Link>
+          </nav>
         </header>
 
         {params.error && <p role="alert" className="mt-6 rounded-xl border border-[#f1c8b7] bg-[#fff5f0] px-4 py-3 text-sm text-[#a44726]">{errors[params.error] ?? "عملیات ناموفق بود."}</p>}
