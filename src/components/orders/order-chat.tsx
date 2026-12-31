@@ -112,7 +112,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
   );
   const isGeneral = mode !== "station" && !focusItemId && selectedThread === "general";
   const messages = isGeneral ? (chat?.general ?? []) : (selectedItem?.messages ?? []);
-  const canSend = Boolean(chat?.can_send && (isGeneral || selectedItem));
+  const canSend = Boolean(chat?.can_send && (isGeneral || (selectedItem && chat?.order_status !== "registered")));
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -215,7 +215,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
               <div className={"max-w-[88%] rounded-2xl px-3 py-2.5 " + (mine ? "rounded-tr-sm bg-[#202a32] text-white" : "rounded-tl-sm border border-[#eee8df] bg-white text-[#35414a]")}>
                 <p className={"mb-1 text-[9px] font-bold " + (mine ? "text-[#ffbd98]" : "text-[#b46b43]")}>{message.sender_label}</p>
                 <p className="whitespace-pre-wrap break-words text-xs leading-6">{message.body}</p>
-                <p className={"mt-1 text-left text-[8px] " + (mine ? "text-white/45" : "text-[#a1a7aa")}>{dateTime(message.created_at)}</p>
+                <p className={"mt-1 text-left text-[8px] " + (mine ? "text-white/45" : "text-[#a1a7aa]")}>{dateTime(message.created_at)}</p>
               </div>
             </div>;
           })}
