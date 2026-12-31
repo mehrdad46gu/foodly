@@ -1,6 +1,6 @@
 begin;
 
-select plan(23);
+select plan(25);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -63,6 +63,17 @@ values
 ('92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000002','cashier','active',null,now()),
 ('92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000003','station','active','93000000-0000-4000-8000-000000000001',now()),
 ('92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000004','station','active','93000000-0000-4000-8000-000000000002',now());
+
+insert into public.member_permission_overrides (
+  restaurant_id, user_id, permission_key, allowed, updated_by
+)
+values (
+  '92000000-0000-4000-8000-000000000001',
+  '91000000-0000-4000-8000-000000000002',
+  'inventory.view',
+  false,
+  '91000000-0000-4000-8000-000000000001'
+);
 
 insert into public.subscriptions (owner_user_id, restaurant_id, status, starts_at, expires_at)
 values (
@@ -315,9 +326,18 @@ select set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002'
 
 select ok(
   (public.list_my_notifications(50) -> 'items') @> jsonb_build_array(jsonb_build_object('category','new_order'))
-  and (public.list_my_notifications(50) -> 'items') @> jsonb_build_array(jsonb_build_object('category','low_stock'))
   and not ((public.list_my_notifications(50) -> 'items') @> jsonb_build_array(jsonb_build_object('category','new_review'))),
-  'Cashier receives operational events but not manager-only review events'
+  'Cashier receives permitted operational events but not manager-only review events'
+);
+
+select ok(
+  not ((public.list_my_notifications(50) -> 'items') @> jsonb_build_array(jsonb_build_object('category','low_stock'))),
+  'A cashier without inventory.view does not receive low-stock notifications'
+);
+
+select ok(
+  (public.list_my_notification_preferences() -> 'categories' -> 'new_order' ->> 'enabled') = 'true',
+  'Notification preferences are isolated per user'
 );
 
 select is(
