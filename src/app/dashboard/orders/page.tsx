@@ -1,4 +1,5 @@
 import { getCurrentUserContext } from "@/lib/auth/context";
+import { OrderChat } from "@/components/orders/order-chat";
 import { redirect } from "next/navigation";
 import {
   cancelOrderAction,
@@ -84,6 +85,7 @@ export default async function OrdersPage({ searchParams }: {
                 {item.customer_note && <p className="mt-1 text-[10px] leading-5 text-[#b36a42]">یادداشت غذا: {item.customer_note}</p>}
               </div>)}
             </div>
+            <OrderChat orderId={order.order_id} mode="staff" viewerRole={context.membership.role as "manager" | "cashier"} />
             {order.rejection_reason && <p className="text-xs text-[#ad6043]">دلیل رد: {order.rejection_reason}</p>}
             {order.cancellation_reason && <p className="text-xs text-[#ad6043]">دلیل لغو: {order.cancellation_reason}</p>}
           </div>
