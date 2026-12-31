@@ -10,6 +10,8 @@ const navigation = [
   { href: "/dashboard", label: "نمای کلی", icon: "⌂", roles: ["manager", "cashier", "station"] },
   { href: "/dashboard/menu", label: "مدیریت منو", icon: "▤", roles: ["manager", "cashier"] },
   { href: "/dashboard/tables", label: "میزها و QR", icon: "▦", roles: ["manager", "cashier"] },
+  { href: "/dashboard/orders", label: "سفارش‌ها", icon: "≋", roles: ["manager", "cashier"] },
+  { href: "/dashboard/station", label: "ایستگاه آماده‌سازی", icon: "♨", roles: ["station"] },
   { href: "/dashboard/settings", label: "ظاهر و ساعات کاری", icon: "✳", roles: ["manager", "cashier"] },
   { href: "/dashboard/staff", label: "کارکنان", icon: "♧", roles: ["manager"] },
   { href: "/dashboard/devices", label: "دستگاه‌ها", icon: "▣", roles: ["manager", "cashier", "station"] },
@@ -38,7 +40,7 @@ export default async function DashboardLayout({ children }: Readonly<{ children:
             </Link>)}
           </nav>
           <div className="mt-auto rounded-2xl bg-[#202a32] p-4 text-white">
-            <p className="text-xs font-bold">Foodly</p><p className="mt-2 text-[11px] leading-6 text-white/60">محیط مدیریت منو و میزهای رستوران</p>
+            <p className="text-xs font-bold">Foodly</p><p className="mt-2 text-[11px] leading-6 text-white/60">محیط مدیریت سفارش، منو و میزهای رستوران</p>
             <Link href="/" className="mt-3 inline-flex text-[11px] font-semibold text-[#ffb58f]">مشاهده سایت اصلی ←</Link>
           </div>
         </aside>
