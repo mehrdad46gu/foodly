@@ -42,8 +42,23 @@ export async function GET() {
         : [],
     }));
 
+    let tables: { table_id: string; label: string; occupancy_status: string; release_at: string | null }[] = [];
+    if (!isStation) {
+      const [{ data: occupancy }, { data: diningTables }] = await Promise.all([
+        context.supabase.rpc("list_dining_table_occupancy"),
+        context.supabase.from("dining_tables").select("id,label").eq("restaurant_id", context.restaurant.id).is("deleted_at", null),
+      ]);
+      const labels = new Map((diningTables ?? []).map((table) => [table.id, table.label]));
+      tables = (Array.isArray(occupancy) ? occupancy as TableSnapshot[] : []).map((table) => ({
+        table_id: table.table_id,
+        label: labels.get(table.table_id) ?? "میز",
+        occupancy_status: table.occupancy_status,
+        release_at: table.release_at,
+      }));
+    }
+
     return NextResponse.json(
-      { role: context.membership.role, orders },
+      { role: context.membership.role, orders, tables },
       { headers: { "Cache-Control": "no-store, private" } },
     );
   } catch {
