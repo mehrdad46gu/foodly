@@ -150,26 +150,33 @@ export function MenuOrdering({
   const [cartReady, setCartReady] = useState(false);
 
   useEffect(() => {
-    setCartReady(false);
-    try {
-      const storageKey = cartStorageKey(qrToken);
-      const raw = window.localStorage.getItem(storageKey);
-      const saved = readPersistedCart(raw);
-      if (!saved) {
-        window.localStorage.removeItem(storageKey);
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (!active) return;
+      try {
+        const storageKey = cartStorageKey(qrToken);
+        const raw = window.localStorage.getItem(storageKey);
+        const saved = readPersistedCart(raw);
+        if (!saved) {
+          window.localStorage.removeItem(storageKey);
+          setCart([]);
+          setAttempt(null);
+        } else {
+          const availableIds = new Set(items.filter((item) => item.is_available).map((item) => item.id));
+          setCart(saved.cart.filter((line) => availableIds.has(line.itemId)));
+          setAttempt(saved.attempt);
+        }
+      } catch {
         setCart([]);
         setAttempt(null);
-      } else {
-        const availableIds = new Set(items.map((item) => item.id));
-        setCart(saved.cart.filter((line) => availableIds.has(line.itemId)));
-        setAttempt(saved.attempt);
+        setError("ذخیره‌سازی محلی این مرورگر در دسترس نیست.");
       }
-    } catch {
-      setCart([]);
-      setAttempt(null);
-      setError("ذخیره‌سازی محلی این مرورگر در دسترس نیست.");
-    }
-    setCartReady(true);
+      setCartReady(true);
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [qrToken, items]);
 
   useEffect(() => {
