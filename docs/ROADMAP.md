@@ -313,7 +313,7 @@ https://github.com/mehrdad46gu/foodly/actions/runs/52823771194
 - [ ] تکمیل CI و ادغام زیرمرحلهٔ خروجی‌گیری رمزنگاری‌شدهٔ دیتابیس
 - [ ] ساخت کلید age روی دستگاه مطمئن و نگهداری آفلاین کلید خصوصی بازیابی
 - [ ] ساخت bucket خصوصی در مقصد مستقل S3-compatible و ایجاد اعتبارنامهٔ محدود به همان bucket/prefix
-- [ ] ثبت SUPABASE_DB_URL، BACKUP_AGE_RECIPIENT و مشخصات مقصد S3 در GitHub Actions Secrets
+- [ ] ثبت SUPABASE_DB_URL، BACKUP_AGE_RECIPIENT و مشخصات مقصد S3 در GitHub Actions Secrets؛ فعال‌سازی متغیر FOODLY_BACKUP_ENABLED فقط پس از موفقیت آزمون دستی
 - [ ] اجرای موفق Workflow واقعی: export roles/schema/data، رمزنگاری، upload و بررسی اندازهٔ شیء
 - [ ] تعیین retention در مقصد خارجی پس از تصویب سیاست نگهداری؛ تا آن زمان فایل‌های قدیمی خودکار حذف نمی‌شوند
 - [ ] طراحی و اجرای بکاپ جداگانهٔ فایل‌های Supabase Storage و فرادادهٔ bucket/object
