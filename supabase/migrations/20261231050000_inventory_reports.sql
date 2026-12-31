@@ -396,6 +396,7 @@ set search_path = ''
 as $save_recipe$
 declare
   v_restaurant_id uuid;
+  v_menu_item_id uuid;
 begin
   select rm.restaurant_id into v_restaurant_id
   from public.restaurant_members rm
@@ -413,11 +414,14 @@ begin
     raise exception 'invalid_recipe_component' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1 from public.menu_items mi
-    where mi.id = p_menu_item_id and mi.restaurant_id = v_restaurant_id
-      and mi.deleted_at is null
-  ) then
+  select mi.id into v_menu_item_id
+  from public.menu_items mi
+  where mi.id = p_menu_item_id
+    and mi.restaurant_id = v_restaurant_id
+    and mi.deleted_at is null
+  for update;
+
+  if not found then
     raise exception 'menu_item_not_found' using errcode = 'P0002';
   end if;
 
@@ -448,6 +452,7 @@ set search_path = ''
 as $remove_recipe$
 declare
   v_restaurant_id uuid;
+  v_menu_item_id uuid;
 begin
   select rm.restaurant_id into v_restaurant_id
   from public.restaurant_members rm
@@ -459,6 +464,19 @@ begin
     raise exception 'inventory_manage_permission_required' using errcode = '42501';
   end if;
 
+  select r.menu_item_id into v_menu_item_id
+  from public.menu_item_recipes r
+  where r.id = p_recipe_id and r.restaurant_id = v_restaurant_id;
+
+  if not found then
+    return false;
+  end if;
+
+  perform 1
+  from public.menu_items mi
+  where mi.id = v_menu_item_id and mi.restaurant_id = v_restaurant_id
+  for update;
+
   delete from public.menu_item_recipes r
   where r.id = p_recipe_id and r.restaurant_id = v_restaurant_id;
 
@@ -467,7 +485,7 @@ end;
 $remove_recipe$;
 
 create or replace function public.list_inventory_movements(
-  p_ingredient_id uuid,
+  p_ingredient_id uuid default null,
   p_limit integer default 50
 )
 returns jsonb
@@ -491,6 +509,7 @@ begin
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', m.id,
+    'ingredient_name', m.ingredient_name,
     'movement_type', m.movement_type,
     'quantity_change', m.quantity_change,
     'unit_cost_toman', m.unit_cost_toman,
@@ -499,10 +518,13 @@ begin
   ) order by m.created_at desc), '[]'::jsonb)
   into v_result
   from (
-    select *
-    from public.inventory_movements
-    where restaurant_id = v_restaurant_id and ingredient_id = p_ingredient_id
-    order by created_at desc
+    select im.*, ii.name as ingredient_name
+    from public.inventory_movements im
+    join public.inventory_ingredients ii
+      on ii.id = im.ingredient_id and ii.restaurant_id = im.restaurant_id
+    where im.restaurant_id = v_restaurant_id
+      and (p_ingredient_id is null or im.ingredient_id = p_ingredient_id)
+    order by im.created_at desc
     limit greatest(1, least(coalesce(p_limit, 50), 100))
   ) m;
 
@@ -931,6 +953,31 @@ begin
     raise exception 'order_is_not_pending' using errcode = '55000';
   end if;
 
+  -- Lock menu items and stations before checking availability or recipes.
+  for v_lock in
+    select mi.id
+    from public.menu_items mi
+    join public.order_items oi
+      on oi.menu_item_id = mi.id and oi.restaurant_id = mi.restaurant_id
+    where oi.order_id = p_order_id and oi.restaurant_id = v_restaurant_id
+    order by mi.id
+    for share of mi
+  loop
+    null;
+  end loop;
+
+  for v_lock in
+    select ps.id
+    from public.preparation_stations ps
+    join public.order_items oi
+      on oi.station_id = ps.id and oi.restaurant_id = ps.restaurant_id
+    where oi.order_id = p_order_id and oi.restaurant_id = v_restaurant_id
+    order by ps.id
+    for share of ps
+  loop
+    null;
+  end loop;
+
   if exists (
     select 1 from public.order_items oi
     left join public.menu_items mi
@@ -944,6 +991,20 @@ begin
   ) then
     raise exception 'order_contains_unavailable_items' using errcode = '55000';
   end if;
+
+  -- Recipe rows are shared-locked so a concurrent recipe edit/removal
+  -- cannot change the quantities after validation but before stock deduction.
+  for v_lock in
+    select r.id
+    from public.menu_item_recipes r
+    join public.order_items oi
+      on oi.menu_item_id = r.menu_item_id and oi.restaurant_id = r.restaurant_id
+    where oi.order_id = p_order_id and oi.restaurant_id = v_restaurant_id
+    order by r.ingredient_id, r.id
+    for share of r
+  loop
+    null;
+  end loop;
 
   -- Lock every required ingredient in stable ID order to serialize concurrent orders.
   for v_lock in
