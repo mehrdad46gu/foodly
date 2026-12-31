@@ -48,7 +48,7 @@ Reference: https://supabase.com/docs/guides/platform/clone-project
 
 ## 3. Encrypted external daily PostgreSQL backup
 
-The workflow at `.github/workflows/supabase-database-backup.yml` is designed to run daily at 04:17 UTC or manually. It exports the application-managed PostgreSQL roles, schema, and data with the Supabase CLI, creates a checksum manifest, packages the files, encrypts the archive client-side with age, uploads the encrypted object to an external S3-compatible bucket, and verifies the remote object size with a HEAD request.
+The workflow at `.github/workflows/supabase-database-backup.yml` is designed for daily execution at 04:17 UTC and manual execution. Scheduled runs are disabled by default and execute only when the repository variable `FOODLY_BACKUP_ENABLED` is set to `true`; manual runs remain available for the first setup test. It exports the application-managed PostgreSQL roles, schema, and data with the Supabase CLI, creates a checksum manifest, packages the files, encrypts the archive client-side with age, uploads the encrypted object to an external S3-compatible bucket, and verifies the remote object size with a HEAD request.
 
 **Activation status:** the workflow code and CI tests are being added, but the live backup is not active until a separate storage bucket, its restricted credentials, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. A green code CI run is not proof that a live backup has been uploaded.
 
@@ -66,7 +66,9 @@ Add these repository Actions secrets:
 - `BACKUP_S3_BUCKET`: a private bucket dedicated to Foodly backups.
 - `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`: credentials scoped to this bucket and the Foodly backup object prefix, with only the upload and object-read permissions needed for upload verification.
 
-The S3 bucket must block public access. Do not reuse broad account-admin credentials. Do not enable a bucket lifecycle deletion rule until the retention policy has been reviewed and the restore drill has passed.
+The S3 bucket must block public access. Do not reuse broad account-admin credentials. Restrict the key to the Foodly backup object prefix and only the upload/object-read operations needed by the job; do not grant object-delete or bucket-administration permissions. Enable bucket versioning or immutable retention where the provider supports it and the account owner approves it. Do not enable a bucket lifecycle deletion rule until the retention policy has been reviewed and the restore drill has passed.
+
+After a successful manual upload, set the repository variable `FOODLY_BACKUP_ENABLED=true` under **Settings → Secrets and variables → Actions → Variables** to activate the daily schedule. Keep this variable unset until all required secrets are present and a real encrypted object has been size-verified.
 
 ### Encryption key custody
 
