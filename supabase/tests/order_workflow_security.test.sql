@@ -997,7 +997,7 @@ select is(
   'Verifying the customer phone releases both eligible order messages to the queue'
 );
 select ok(
-  (select bool_and(recipient_phone_e164 = '+989130000001')
+  (select bool_and(recipient_phone_e164 = '+989140000001')
    from public.sms_outbox
    where order_id = current_setting('test.order_id')::uuid
      and event_type in ('order_confirmed', 'order_ready')),
