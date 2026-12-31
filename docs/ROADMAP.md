@@ -313,8 +313,8 @@ https://github.com/mehrdad46gu/foodly/actions/runs/52823771194
 - [x] ادغام PR شمارهٔ ۱۹ برای export رمزنگاری‌شدهٔ PostgreSQL و آزمون round-trip آرشیو
 - [x] ادغام PR شمارهٔ ۲۱ برای اصلاح دامنهٔ dump و آزمون انتهابه‌انتهای شبیه‌سازی‌شده؛ CI کامل PR موفق شد
 - [x] انتخاب فنی Backblaze B2 به‌عنوان مقصد پیشنهادی S3-compatible با EU Central و Object Lock Compliance؛ حساب واقعی هنوز ساخته/تأیید نشده است
-- [x] افزودن preflight بررسی Default Bucket Retention در حالت COMPLIANCE پیش از ایجاد dump
-- [x] افزودن بررسی Object Lock هر شیء پس از آپلود؛ شکست در صورت نبود mode یا تاریخ انقضای آینده
+- [ ] افزودن preflight بررسی Default Bucket Retention در حالت COMPLIANCE پیش از ایجاد dump
+- [ ] افزودن بررسی Object Lock هر شیء پس از آپلود؛ شکست در صورت نبود mode یا تاریخ انقضای آینده
 - [ ] تکمیل CI و ادغام زیرمرحلهٔ بررسی Object Lock
 - [ ] ایجاد حساب B2 و bucket خصوصی در EU Central (Amsterdam) توسط صاحب حساب/والد یا سرپرست؛ انتخاب منطقه هنگام ساخت حساب برگشت‌ناپذیر است
 - [ ] تصویب دورهٔ نگهداری Compliance و فعال‌سازی Object Lock؛ این تنظیم بعد از فعال‌سازی قابل غیرفعال‌کردن نیست
