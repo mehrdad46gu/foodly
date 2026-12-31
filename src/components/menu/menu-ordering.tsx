@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Category = { id: string; name: string; icon_key: string; sort_order: number };
@@ -18,10 +18,10 @@ type MenuItem = {
 type CartLine = { itemId: string; quantity: number; note: string };
 
 type Props = {
-  restaurantSlug: string;
   qrToken: string;
   tableLabel: string;
   orderingEnabled: boolean;
+  hasTableAccess: boolean;
   isOpen: boolean;
   categories: Category[];
   items: MenuItem[];
@@ -34,7 +34,10 @@ type Props = {
 const toman = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
 
 function iranianPhone(value: string) {
-  const clean = value.trim().replace(/[\s()-]/g, "");
+  const translated = value
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  const clean = translated.trim().replace(/[\s()-]/g, "");
   if (clean.startsWith("+")) return /^\+[1-9][0-9]{7,14}$/.test(clean) ? clean : null;
   const digits = clean.replace(/\D/g, "");
   if (digits.startsWith("0098") && digits.length === 14) return "+98" + digits.slice(4);
@@ -51,10 +54,10 @@ function randomToken() {
 }
 
 export function MenuOrdering({
-  restaurantSlug,
   qrToken,
   tableLabel,
   orderingEnabled,
+  hasTableAccess,
   isOpen,
   categories,
   items,
@@ -98,7 +101,7 @@ export function MenuOrdering({
     setCart((current) => current.map((line) => line.itemId === itemId ? { ...line, note } : line));
   }
 
-  async function submitOrder(event: React.FormEvent<HTMLFormElement>) {
+  async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     const name = customerName.trim();
@@ -184,7 +187,7 @@ export function MenuOrdering({
                     {orderingEnabled && isOpen && item.is_available ? (
                       line ? <div className="flex items-center gap-3"><button type="button" aria-label="کم کردن تعداد" onClick={() => changeQuantity(item.id, -1)} className="grid size-8 place-items-center rounded-lg border border-current/15 font-black">−</button><span className="min-w-4 text-center text-xs font-black">{line.quantity}</span><button type="button" aria-label="افزودن تعداد" onClick={() => add(item.id)} className="grid size-8 place-items-center rounded-lg bg-[#f0783c] font-black text-white">+</button></div>
                       : <button type="button" onClick={() => add(item.id)} className="min-h-9 rounded-xl bg-[#f0783c] px-4 text-[11px] font-black text-white transition hover:bg-[#df6b34]">افزودن به سبد</button>
-                    ) : <span className={"text-[10px] " + mutedClass}>{item.is_available ? (isOpen ? "ثبت سفارش غیرفعال است" : "خارج از ساعت سفارش") : "قابل سفارش نیست"}</span>}
+                    ) : <span className={"text-[10px] " + mutedClass}>{!item.is_available ? "فعلاً قابل سفارش نیست" : !hasTableAccess ? "برای سفارش QR میز را اسکن کنید" : !orderingEnabled ? "ثبت سفارش غیرفعال است" : "خارج از ساعت سفارش"}</span>}
                   </div>
                 </div>
               </article>;
