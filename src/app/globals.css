@@ -35,3 +35,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
     transition-duration: 0.01ms !important;
   }
 }
+
+
+.qr-print-area { }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff !important; color: #111 !important; }
+  .no-print, aside, header, footer { display: none !important; }
+  .qr-print-area { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8mm !important; }
+  .qr-card { break-inside: avoid; border: 1px solid #bbb !important; border-radius: 8px !important; box-shadow: none !important; }
+  .qr-card > div:first-child { padding: 8px !important; }
+  .qr-card img { width: 42mm !important; height: 42mm !important; }
+  .qr-card a { color: #111 !important; }
+}

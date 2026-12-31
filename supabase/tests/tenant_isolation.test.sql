@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(15);
 
 insert into auth.users (
   id,
@@ -255,6 +255,27 @@ values (
   now() - interval '1 day'
 );
 
+
+insert into public.menu_categories (id, restaurant_id, name)
+values
+('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','دسته الف'),
+('50000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','دسته ب');
+
+insert into public.menu_items (id, restaurant_id, category_id, name, price_toman)
+values
+('51000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001','غذای الف',120000),
+('51000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002','غذای ب',130000);
+
+insert into public.dining_tables (id, restaurant_id, label)
+values
+('52000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','میز الف'),
+('52000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','میز ب');
+
+insert into public.table_qr_codes (id, restaurant_id, table_id, token)
+values
+('53000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000001',repeat('a',48)),
+('53000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','52000000-0000-4000-8000-000000000002',repeat('b',48));
+
 set local role authenticated;
 select set_config(
   'request.jwt.claims',
@@ -263,6 +284,14 @@ select set_config(
 );
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
+
+
+select is((select count(*)::integer from public.restaurant_settings),1,'Manager A sees only their restaurant presentation settings');
+select is((select count(*)::integer from public.restaurant_business_hours),7,'Manager A sees only seven weekly hour rows for their restaurant');
+select is((select count(*)::integer from public.menu_categories),1,'Manager A sees only their menu category');
+select is((select count(*)::integer from public.menu_items),1,'Manager A sees only their menu items');
+select is((select count(*)::integer from public.dining_tables),1,'Manager A sees only their dining table');
+select is((select count(*)::integer from public.table_qr_codes),1,'Manager A sees only their QR identifiers');
 
 select is(
   (select count(*)::integer from public.restaurants),
