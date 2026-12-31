@@ -71,6 +71,7 @@ export default async function FoodlyOwnerDashboard() {
             <Link href="/owner/subscriptions" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">اشتراک‌ها و پرداخت‌ها</Link>
             <Link href="/owner/reviews" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">رسیدگی به گزارش‌ها</Link>
             <Link href="/owner/messages" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">مرکز پیامک‌ها</Link>
+                      <Link href="/owner/announcements" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">اطلاعیه‌های رسمی</Link>
           </nav>
         </header>
 
@@ -110,7 +111,7 @@ export default async function FoodlyOwnerDashboard() {
           </div>
         </section>
 
-        <section className="mt-7 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <section className="mt-7 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           <Link href="/owner/restaurants" className="rounded-2xl border border-[#e9e3da] bg-white p-5 transition hover:border-[#edb18f]">
             <p className="text-xs font-black">کسب‌وکارهای ثبت‌شده</p>
             <p className="mt-2 text-[11px] leading-6 text-[#7b858c]">جست‌وجو و مشاهدهٔ وضعیت عملیاتی و اشتراک کافه‌ها و رستوران‌ها.</p>
@@ -129,6 +130,11 @@ export default async function FoodlyOwnerDashboard() {
           <Link href="/owner/messages" className="rounded-2xl border border-[#e9e3da] bg-white p-5 transition hover:border-[#edb18f]">
             <p className="text-xs font-black">عملیات پیامک</p>
             <p className="mt-2 text-[11px] leading-6 text-[#7b858c]">وضعیت صف رویدادی، تلاش‌ها و خطاهای امن؛ ارسال واقعی هنوز به ارائه‌دهنده و worker نیاز دارد.</p>
+            <span className="mt-4 inline-block text-[11px] font-black text-[#bd5b2e]">ورود به بخش ←</span>
+          </Link>
+          <Link href="/owner/announcements" className="rounded-2xl border border-[#e9e3da] bg-white p-5 transition hover:border-[#edb18f]">
+            <p className="text-xs font-black">اطلاعیه‌های رسمی</p>
+            <p className="mt-2 text-[11px] leading-6 text-[#7b858c]">ساخت پیش‌نویس، زمان‌بندی انتشار و پیگیری سابقهٔ اطلاعیه‌های Foodly.</p>
             <span className="mt-4 inline-block text-[11px] font-black text-[#bd5b2e]">ورود به بخش ←</span>
           </Link>
         </section>

@@ -24,6 +24,15 @@ export default async function DashboardPage() {
   const activeOrdersCount = orderRows.filter((order) => ["registered", "confirmed", "preparing"].includes(order.status)).length;
   const inventoryRows = Array.isArray(inventoryResult.data) ? inventoryResult.data as { is_low_stock: boolean }[] : [];
   const lowStockCount = inventoryRows.filter((ingredient) => ingredient.is_low_stock).length;
+  const announcementResult = membership.role === "manager"
+    ? await supabase.rpc("list_my_foodly_announcements", { p_limit: 100 })
+    : { data: [], error: null };
+  const announcementRows = Array.isArray(announcementResult.data)
+    ? announcementResult.data as { read_at: string | null }[]
+    : [];
+  const unreadAnnouncementsCount = announcementResult.error
+    ? "—"
+    : String(announcementRows.filter((announcement) => !announcement.read_at).length);
   const greeting = profile?.full_name ? "سلام " + profile.full_name : "به فضای کاری Foodly خوش آمدید";
   return <div className="space-y-7">
     <section className="relative overflow-hidden rounded-[1.8rem] bg-[#202a32] px-6 py-7 text-white sm:px-9 sm:py-9">
@@ -46,6 +55,7 @@ export default async function DashboardPage() {
         <Metric label="سفارش‌های باز" value={String(activeOrdersCount)} note="در انتظار تأیید یا آماده‌سازی" href="/dashboard/orders" />
         <Metric label="مواد نیازمند تأمین" value={String(lowStockCount)} note="بر اساس حد هشدار انبار" href="/dashboard/inventory" />
         <Metric label="گزارش عملکرد" value="مشاهده" note="فروش، میزها و ساعات شلوغ" href="/dashboard/reports" />
+        {membership.role === "manager" && <Metric label="اطلاعیه‌های رسمی" value={unreadAnnouncementsCount} note="پیام‌های رسمی خوانده‌نشدهٔ Foodly" href="/dashboard/announcements" />}
       </section>
       <section className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
         <div className="rounded-[1.5rem] border border-[#ebe5dc] bg-white p-6 sm:p-7">
