@@ -32,7 +32,7 @@ export default async function DashboardPage() {
   };
   const metrics = metricsResult.data as DashboardMetrics | null;
   const metricValue = (key: keyof DashboardMetrics) =>
-    metricsResult.error || !metrics || metrics[key] === null
+    metricsResult.error || !metrics || (metrics[key] === null || metrics[key] === undefined)
       ? "—"
       : String(metrics[key]);
   const announcementRows = Array.isArray(announcementResult.data)
