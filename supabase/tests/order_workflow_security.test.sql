@@ -1,6 +1,6 @@
 begin;
 
-select plan(56);
+select plan(57);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -744,6 +744,19 @@ select is(
   ),
   'delivered',
   'The newly issued token can access the recovered order'
+);
+
+select is(
+  jsonb_array_length(
+    public.get_customer_order_history(
+      jsonb_build_array(jsonb_build_object(
+        'order_id', current_setting('test.order_id'),
+        'customer_access_token', current_setting('test.recovered_token')
+      ))
+    )
+  ),
+  1,
+  'Same-browser history returns only orders whose individual access tokens are valid'
 );
 
 select ok(
