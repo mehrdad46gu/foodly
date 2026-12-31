@@ -726,15 +726,15 @@ begin
   set preparation_status = p_new_status, updated_at = now()
   where id = p_order_item_id and restaurant_id = v_restaurant_id;
 
-  if v_order_status = 'confirmed' and p_new_status = 'preparing' then
+  if v_order_status = 'confirmed' then
     update public.orders set status = 'preparing', updated_at = now()
     where id = v_order_id and restaurant_id = v_restaurant_id and status = 'confirmed';
 
     insert into public.order_status_events (
       restaurant_id, order_id, actor_user_id, from_status, to_status, source
-    ) values (
-      v_restaurant_id, v_order_id, auth.uid(), 'confirmed', 'preparing', 'station'
-    );
+    )
+    select v_restaurant_id, v_order_id, auth.uid(), 'confirmed', 'preparing', 'station'
+    where found;
   end if;
 
   return true;
