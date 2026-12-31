@@ -29,7 +29,7 @@ export function PublicMenu({ data }: PublicMenuProps) {
     <header className="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-7">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className={"text-lg font-black tracking-tight " + (dark ? "text-white" : "text-[#202a32]")}>foodly<span className="text-[#f0783c]">.</span></Link>
-        <span className={"rounded-full px-3 py-1.5 text-[10px] font-bold " + (dark ? "bg-white/10 text-white/70" : "bg-[#f3ece3] text-[#8a7465]")}>{data.table ? "میز " + data.table.label : "منوی دیجیتال"}</span>
+        <div className="flex items-center gap-2"><Link href="/order/history" className={"rounded-full px-3 py-2 text-[10px] font-bold " + (dark ? "bg-white/10 text-white/80" : "bg-white text-[#a75d37] shadow-sm")}>سفارش‌های من</Link><span className={"rounded-full px-3 py-1.5 text-[10px] font-bold " + (dark ? "bg-white/10 text-white/70" : "bg-[#f3ece3] text-[#8a7465]")}>{data.table ? "میز " + data.table.label : "منوی دیجیتال"}</span></div>
       </div>
     </header>
     <section className="mx-auto max-w-6xl px-4 sm:px-7">
