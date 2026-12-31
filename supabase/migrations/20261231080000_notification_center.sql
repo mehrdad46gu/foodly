@@ -94,12 +94,14 @@ declare
 begin
   if p_restaurant_id is null or p_user_id is null
     or p_event_key is null or char_length(p_event_key) not between 8 and 220
+    or p_category is null
     or p_category not in (
       'new_order', 'station_assignment', 'all_items_ready', 'table_released',
       'low_stock', 'new_review', 'review_reported'
     )
     or p_title is null or char_length(trim(p_title)) not between 2 and 100
     or p_body is null or char_length(trim(p_body)) not between 2 and 500
+    or p_href is null
     or p_href not in (
       '/dashboard/orders', '/dashboard/station', '/dashboard/tables',
       '/dashboard/inventory', '/dashboard/reviews'
@@ -787,7 +789,10 @@ begin
     raise exception 'active_restaurant_membership_required' using errcode = '42501';
   end if;
 
-  if p_enabled is null or p_sound_enabled is null
+  if p_category is null or p_category not in (
+      'new_order', 'station_assignment', 'all_items_ready', 'table_released',
+      'low_stock', 'new_review', 'review_reported'
+    ) or p_enabled is null or p_sound_enabled is null
     or (v_role = 'station' and p_category <> 'station_assignment')
     or (v_role in ('manager', 'cashier') and p_category not in (
       'new_order', 'all_items_ready', 'table_released',
@@ -825,8 +830,11 @@ begin
   where rm.user_id = auth.uid() and rm.status = 'active'
   limit 1;
 
-  if v_restaurant_id is null or p_muted is null then
+  if v_restaurant_id is null then
     raise exception 'active_restaurant_membership_required' using errcode = '42501';
+  end if;
+  if p_muted is null then
+    raise exception 'invalid_notification_mute_setting' using errcode = '22023';
   end if;
 
   insert into public.restaurant_notification_user_settings (
