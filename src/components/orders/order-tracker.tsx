@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type OrderItem = {
@@ -47,9 +48,15 @@ export function OrderTracker({ orderId }: { orderId: string }) {
     let active = true;
     const token = window.localStorage.getItem("foodly-order:" + orderId);
     if (!token) {
-      setError("کد پیگیری این سفارش در این مرورگر ذخیره نشده است. سفارش را باید از همان دستگاهی که ثبت کرده‌اید پیگیری کنید.");
-      setLoading(false);
-      return;
+      const missingTokenTimer = window.setTimeout(() => {
+        if (!active) return;
+        setError("کد پیگیری این سفارش در این مرورگر ذخیره نشده است. سفارش را باید از همان دستگاهی که ثبت کرده‌اید پیگیری کنید.");
+        setLoading(false);
+      }, 0);
+      return () => {
+        active = false;
+        window.clearTimeout(missingTokenTimer);
+      };
     }
 
     async function load() {
@@ -85,7 +92,7 @@ export function OrderTracker({ orderId }: { orderId: string }) {
 
   return <main className="min-h-screen bg-[#f7f5f0] px-4 py-8 text-[#202a32] sm:py-12">
     <div className="mx-auto max-w-2xl">
-      <header className="mb-6 flex items-center justify-between"><a href="/" className="text-xl font-black">foodly<span className="text-[#f0783c]">.</span></a><span className="rounded-full bg-white px-3 py-2 text-[10px] font-bold text-[#7c858b]">پیگیری سفارش</span></header>
+      <header className="mb-6 flex items-center justify-between"><Link href="/" className="text-xl font-black">foodly<span className="text-[#f0783c]">.</span></Link><span className="rounded-full bg-white px-3 py-2 text-[10px] font-bold text-[#7c858b]">پیگیری سفارش</span></header>
       <section className="overflow-hidden rounded-[1.7rem] border border-[#ebe5dc] bg-white shadow-[0_20px_60px_rgba(70,50,35,0.06)]">
         <div className="bg-[#202a32] p-6 text-white sm:p-8">
           <p className="text-[10px] font-bold text-[#ffb58f]">رسید دیجیتال Foodly</p>
