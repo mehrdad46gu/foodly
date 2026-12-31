@@ -342,13 +342,13 @@ begin
     'response_text', r.response_text,
     'created_at', r.created_at,
     'updated_at', r.updated_at,
-    'can_edit', r.created_at >= now() - interval '24 hours'
+    'deleted_at', r.deleted_at,
+    'can_edit', r.deleted_at is null and r.created_at >= now() - interval '24 hours'
   ) order by r.created_at desc), '[]'::jsonb)
   into v_own_reviews
   from public.customer_food_reviews r
   where r.restaurant_id = v_restaurant_id
-    and r.order_id = p_order_id
-    and r.deleted_at is null;
+    and r.order_id = p_order_id;
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', recent.id,
