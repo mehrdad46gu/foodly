@@ -9,8 +9,9 @@ type ActivityOrder = {
   items: { id: string; preparation_status: "waiting" | "preparing" | "ready" }[];
 };
 
-type ActivityResponse = { role: string; orders: ActivityOrder[] };
-type Preferences = { newOrders: boolean; allReady: boolean; sound: boolean };
+type ActivityTable = { table_id: string; label: string; occupancy_status: string; release_at: string | null };
+type ActivityResponse = { role: string; orders: ActivityOrder[]; tables?: ActivityTable[] };
+type Preferences = { newOrders: boolean; allReady: boolean; tableReleased: boolean; sound: boolean };
 
 const preferenceKey = (restaurantId: string, role: string) =>
   "foodly-alert-preferences:v1:" + restaurantId + ":" + role;
@@ -18,7 +19,7 @@ const preferenceKey = (restaurantId: string, role: string) =>
 function readPreferences(key: string): Preferences {
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw) return { newOrders: true, allReady: true, sound: true };
+    if (!raw) return { newOrders: true, allReady: true, tableReleased: true, sound: true };
     const value = JSON.parse(raw) as Partial<Preferences>;
     return {
       newOrders: value.newOrders !== false,
@@ -90,7 +91,7 @@ export function DashboardActivityMonitor({
   useEffect(() => {
     let active = true;
     let initialized = false;
-    let previous = new Map<string, ActivityOrder>();
+    let previous = new Map<string, ActivityOrder>();\n    let previousTables = new Map<string, ActivityTable>();
 
     async function poll() {
       try {
@@ -102,10 +103,10 @@ export function DashboardActivityMonitor({
         const result = await response.json() as ActivityResponse;
         if (!active || !Array.isArray(result.orders)) return;
 
-        const current = new Map(result.orders.map((order) => [order.order_id, order]));
+        const current = new Map(result.orders.map((order) => [order.order_id, order]));\n        const currentTables = new Map((result.tables ?? []).map((table) => [table.table_id, table]));
         if (initialized) {
           const events: { key: string; title: string; body: string; enabled: boolean }[] = [];
-          for (const order of result.orders) {
+          for (const table of result.tables ?? []) {\n            const oldTable = previousTables.get(table.table_id);\n            if (!isStation && oldTable?.occupancy_status === "cooling" && table.occupancy_status === "available") {\n              events.push({\n                key: "table-released:" + table.table_id,\n                title: "میز آزاد شد",\n                body: table.label + " دوباره آزاد است.",\n                enabled: preferences.tableReleased,\n              });\n            }\n          }\n          for (const order of result.orders) {
             const old = previous.get(order.order_id);
             if (!old) {
               if (isStation && order.status !== "delivered") {
@@ -164,7 +165,7 @@ export function DashboardActivityMonitor({
       active = false;
       window.clearInterval(interval);
     };
-  }, [isStation, preferences.allReady, preferences.newOrders, preferences.sound]);
+  }, [isStation, preferences.allReady, preferences.newOrders, preferences.tableReleased, preferences.sound]);
 
   async function enableBrowserNotifications() {
     if (!("Notification" in window)) {
