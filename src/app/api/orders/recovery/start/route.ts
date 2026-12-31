@@ -81,10 +81,8 @@ export async function POST(request: Request) {
     try {
       await sendGhasedakOtp(phone, code, challengeId);
     } catch {
-      await admin
-        .from("customer_order_recovery_challenges")
-        .delete()
-        .eq("id", challengeId);
+      // Keep the failed-send challenge until expiry so provider errors cannot
+      // be abused to bypass the per-phone and per-source rate limits.
       return NextResponse.json(
         { error: "ارسال کد انجام نشد. کمی بعد دوباره تلاش کنید." },
         { status: 503 },
