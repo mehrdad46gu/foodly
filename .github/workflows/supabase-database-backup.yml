@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   backup:
+    if: github.event_name == 'workflow_dispatch' || vars.FOODLY_BACKUP_ENABLED == 'true'
     name: Export, encrypt, upload and verify PostgreSQL backup
     runs-on: ubuntu-latest
     timeout-minutes: 45
