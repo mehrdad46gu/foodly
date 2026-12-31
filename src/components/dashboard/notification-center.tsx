@@ -281,7 +281,7 @@ export function NotificationCenter({ role }: { role: string }) {
       {open && (
         <section
           aria-label="مرکز اعلان‌ها"
-          className="absolute left-0 top-12 z-50 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-[#e9e1d7] bg-white shadow-[0_20px_60px_rgba(32,42,50,0.18)]"
+          className="absolute right-0 top-12 z-50 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-[#e9e1d7] bg-white shadow-[0_20px_60px_rgba(32,42,50,0.18)]"
         >
           <header className="flex items-center justify-between gap-3 border-b border-[#f0ebe4] p-4">
             <div>
