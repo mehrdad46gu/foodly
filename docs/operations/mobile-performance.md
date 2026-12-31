@@ -65,8 +65,12 @@ Open the relevant GitHub Actions run and download the Lighthouse artifact. Compa
 
 Lighthouse and the viewport checks are lab measurements on a hosted runner. They do not measure a physical phone, real customer traffic, or actual mobile carrier conditions.
 
-## Scope limitations
+## Staging menu and dashboard checks
 
-The current workflow deliberately audits pages that do not require live restaurant data or customer accounts. Public restaurant menus depend on Supabase records and are not included until a dedicated staging dataset and safe test credentials are available. Authenticated dashboards and restaurant-specific screens are also outside this browser suite until a staging account/data fixture can be used safely.
+A separate manual-only workflow, documented in `docs/operations/staging-responsive-testing.md`, is provided for a dedicated staging deployment. It checks the public restaurant menu and manager dashboard routes, with optional cashier and station-worker sessions, at the same five mobile widths. It is read-only and does not submit forms or mutate restaurant data.
+
+The workflow requires synthetic staging data and valid Playwright storage states from dedicated accounts that have completed Foodly's normal trusted-device verification. It deliberately does not bypass OTP, device trust, session validation, RLS, or role checks. Session states are authentication secrets: store them only as GitHub Actions secrets, never in the repository or chat, and rotate/revoke them after use.
+
+The staging workflow has not yet been executed because the repository does not currently have a configured staging origin, synthetic test restaurant, or dedicated authenticated test sessions. Until those are provisioned, the new harness is unit-tested but real menu/dashboard visual coverage remains pending.
 
 The checks use Chromium only; they do not replace Safari/WebKit testing or field testing on physical phones. After several comparable successful runs, review the scores and decide which stable checks should become blocking. Do not lower thresholds merely to silence a regression; investigate the report first.

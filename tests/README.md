@@ -4,6 +4,8 @@ Automated quality checks are split by responsibility:
 
 - `npm run test:backup`: backup health monitor unit tests.
 - `npm run test:mobile-layout`: resource classification, browser measurement accounting, viewport metadata, horizontal overflow, and resource-budget unit tests.
+- `npm run test:staging-responsive`: route coverage, Persian RTL assertions, overflow detection, staging-origin validation, and authenticated-session safeguards.
+- The manual-only `Foodly staging responsive checks` workflow checks a configured staging menu plus manager routes at five mobile widths; optional cashier and station sessions extend role coverage.
 - GitHub Actions runs a production-browser mobile check on `/` and `/login` at 320, 360, 375, 390, and 430 CSS-pixel widths. It verifies document fit and same-origin transfer budgets in Chromium.
 
 Minimum future coverage:
@@ -15,4 +17,4 @@ Minimum future coverage:
 - Inventory concurrency and compensating transactions
 - RTL and responsive rendering for public menus and authenticated staff workflows at multiple screen sizes
 
-A feature is not considered complete merely because its page renders. The current mobile browser suite covers only the public introduction and manager login; it does not claim coverage of live restaurant menus, authenticated dashboards, Safari/WebKit, or physical phones.
+A feature is not considered complete merely because its page renders. The always-on CI browser suite covers the public introduction and manager login. The separate staging workflow is designed to cover real public menus and authenticated manager/cashier/station routes when dedicated staging accounts and valid session states are configured. Neither suite replaces Safari/WebKit or physical-phone testing.
