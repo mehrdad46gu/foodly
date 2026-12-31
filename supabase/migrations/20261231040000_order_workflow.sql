@@ -148,11 +148,12 @@ begin
     or p_customer_name is null or char_length(trim(p_customer_name)) not between 2 and 80
     or p_customer_phone_e164 is null or p_customer_phone_e164 !~ '^\+[1-9][0-9]{7,14}$'
     or p_order_note is null or char_length(p_order_note) > 500
-    or p_items is null
-    or case when jsonb_typeof(p_items) = 'array'
-      then jsonb_array_length(p_items) not between 1 and 30
-      else true
-    end then
+    or p_items is null then
+    raise exception 'invalid_order_request' using errcode = '22023';
+  end if;
+
+  if jsonb_typeof(p_items) <> 'array'
+    or jsonb_array_length(p_items) not between 1 and 30 then
     raise exception 'invalid_order_request' using errcode = '22023';
   end if;
 
@@ -224,11 +225,19 @@ begin
     where h.restaurant_id = v_restaurant_id and h.weekday = v_weekday;
   end if;
 
-  if not found or coalesce(v_is_closed, true) or v_opens_at is null or v_closes_at is null
-    or case when v_closes_at > v_opens_at
-      then not (v_local_time >= v_opens_at and v_local_time < v_closes_at)
-      else not (v_local_time >= v_opens_at or v_local_time < v_closes_at)
-    end then
+  if not found
+    or coalesce(v_is_closed, true)
+    or v_opens_at is null
+    or v_closes_at is null
+    or (
+      v_closes_at > v_opens_at
+      and (v_local_time < v_opens_at or v_local_time >= v_closes_at)
+    )
+    or (
+      v_closes_at <= v_opens_at
+      and v_local_time < v_opens_at
+      and v_local_time >= v_closes_at
+    ) then
     raise exception 'restaurant_closed' using errcode = '55000';
   end if;
 
