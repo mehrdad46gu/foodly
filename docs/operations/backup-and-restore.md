@@ -54,7 +54,7 @@ The workflow at `.github/workflows/supabase-database-backup.yml` is designed for
 
 Pricing shown by Backblaze on December 31, 2026: the first 10 GB of storage is free; stored data above that starts at **$6.95 per TB per month**. Egress is free up to 3× the average monthly stored amount, with additional egress priced separately. This is a usage-based service, so review the current rate and usage alerts before activating it; do not assume storage remains free if the database and backup history exceed 10 GB.
 
-**Activation status:** the workflow code and CI tests are merged, but live backup is not active until a private B2 bucket, its approved Compliance retention period, a restricted application key, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. Scheduled execution remains gated by `FOODLY_BACKUP_ENABLED`. A green code CI run is not proof that a live backup has been uploaded.
+**Activation status:** the database-export workflow and its first round of CI tests are merged. The B2-specific Object Lock preflight and per-object retention verification are being validated in a separate PR. Live backup is not active until a private B2 bucket, its approved Compliance retention period, a restricted application key, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. Scheduled execution remains gated by `FOODLY_BACKUP_ENABLED`. A green code CI run is not proof that a live backup has been uploaded.
 
 ### Required configuration
 
@@ -101,7 +101,7 @@ The first command creates the **private recovery identity**. The second prints i
 3. Checks that all three export files are non-empty, writes SHA-256 checksums, and records a small manifest without connection credentials.
 4. Creates a compressed archive and encrypts it locally on the ephemeral runner with the age public recipient.
 5. Uploads only the encrypted `.age` file to a unique object key under `foodly/<project-ref>/database/`.
-6. Checks that the remote object's content length matches the local encrypted file. The temporary plaintext dump and archive are deleted when the job exits.
+6. Checks that the remote object's content length matches the local encrypted file, then verifies that the uploaded object itself has COMPLIANCE mode and a future retention date. The temporary plaintext dump and archive are deleted when the job exits.
 
 The job does not upload SQL dumps as GitHub artifacts or commit them to this public repository. It does not overwrite prior timestamped object keys and does not delete old backups. B2 Object Lock Compliance retention is checked on every run; the job's app key is deliberately unable to delete objects or change bucket/object retention.
 
