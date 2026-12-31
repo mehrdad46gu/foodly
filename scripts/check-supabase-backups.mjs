@@ -69,7 +69,7 @@ export function evaluateBackupStatus(payload, options = {}) {
     }
     if (
       typeof item.inserted_at !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(item.inserted_at) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(item.inserted_at) ||
       !Number.isFinite(Date.parse(item.inserted_at))
     ) {
       throw new Error("Supabase returned an invalid inserted_at timestamp at index " + index + ".");
@@ -181,7 +181,7 @@ function formatSummary(report) {
     "Physical backup date metadata available: " + report.physicalBackupMetadataAvailable,
     "",
     "This check validates provider-reported backup metadata only. It does not perform or prove a restore."
-  ].join("\\n");
+  ].join("\n");
 }
 
 async function main() {
@@ -198,7 +198,7 @@ async function main() {
   console.log(summary);
 
   if (process.env.GITHUB_STEP_SUMMARY) {
-    await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\\n", "utf8");
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + "\n", "utf8");
   }
 }
 
