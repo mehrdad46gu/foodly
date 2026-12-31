@@ -171,19 +171,42 @@ export function OrderHistory() {
       const previousIds = Array.isArray(previousHistory)
         ? previousHistory.filter((id): id is string => typeof id === "string" && orderIdPattern.test(id))
         : [];
-      const mergedOrders = [...saved, ...orders.filter((existing) =>
-        !saved.some((recovered) => recovered.order_id === existing.order_id)
-      )]
-        .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
-        .slice(0, 50);
-      const nextIds = [...new Set([...previousIds, ...mergedOrders.map((order) => order.order_id)])].slice(-50);
+      const candidateIds = [...new Set([...previousIds, ...saved.map((order) => order.order_id)])].slice(-50);
+      const nextEntries = candidateIds
+        .map((orderId) => ({
+          order_id: orderId,
+          customer_access_token: window.localStorage.getItem("foodly-order:" + orderId),
+        }))
+        .filter((entry): entry is { order_id: string; customer_access_token: string } =>
+          typeof entry.customer_access_token === "string" &&
+          /^[a-f0-9]{64}$/i.test(entry.customer_access_token)
+        );
+
+      const refreshedResponse = nextEntries.length
+        ? await fetch("/api/orders/history", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orders: nextEntries }),
+            cache: "no-store",
+          })
+        : null;
+      const refreshedResult = refreshedResponse?.ok
+        ? await refreshedResponse.json() as LocalHistoryResponse
+        : null;
+      const refreshedOrders = Array.isArray(refreshedResult?.orders)
+        ? refreshedResult.orders
+        : saved;
+      refreshedOrders.sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at));
+      const nextIds = refreshedOrders.slice(0, 50).map((order) => order.order_id);
       window.localStorage.setItem(orderHistoryStorageKey, JSON.stringify(nextIds));
-      setOrders(mergedOrders);
+      setOrders(refreshedOrders);
       setChallengeId("");
       setCode("");
       setNotice(saved.length
         ? "دسترسی امن سفارش‌های بازیابی‌شده در همین مرورگر ذخیره شد."
-        : "برای این شماره در ۹۰ روز گذشته سفارشی پیدا نشد.");
+        : refreshedOrders.length
+          ? "تاریخچه سفارش‌های ذخیره‌شده در این مرورگر به‌روزرسانی شد."
+          : "برای این شماره در ۹۰ روز گذشته سفارشی پیدا نشد.");
     } catch {
       setError("ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
     } finally {
