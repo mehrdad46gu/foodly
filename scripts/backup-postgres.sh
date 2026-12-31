@@ -74,7 +74,8 @@ run_dump "schema" "$WORK_DIR/schema.sql"
 run_dump "data" "$WORK_DIR/data.sql" \
   --use-copy --data-only \
   -x "storage.buckets_vectors" \
-  -x "storage.vector_indexes"
+  -x "storage.vector_indexes" \
+  -x "storage.buckets_analytics"
 
 (
   cd "$WORK_DIR"
@@ -150,7 +151,8 @@ if [[ -n "$GITHUB_STEP_SUMMARY" ]]; then
     printf -- '- Object key: %s\n' "$object_key"
     printf -- '- Encrypted size: %s bytes\n' "$expected_size"
     printf -- '- Encryption: age client-side encryption\n'
-    printf -- '- Scope: roles, schema, and data from non-managed PostgreSQL schemas\n'
-    printf -- '- Not covered: Auth/Storage managed schemas, Storage object bytes, project settings, and restore validation\n'
+    printf -- '- Scope: roles, user-defined schema, and row data including Auth/Storage metadata\n'
+    printf -- '- Not covered: managed Auth/Storage schema definitions, custom policies/triggers, Storage object bytes, project settings, and restore validation\n'
+    printf -- '- Sensitivity: data.sql may contain Auth password hashes, MFA factor secrets, and refresh tokens\n'
   } >> "$GITHUB_STEP_SUMMARY"
 fi
