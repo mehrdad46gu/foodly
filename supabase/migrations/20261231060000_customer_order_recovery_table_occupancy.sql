@@ -5,7 +5,7 @@
 
 create table public.customer_order_recovery_challenges (
   id uuid primary key,
-  phone_e164 text not null check (phone_e164 ~ '^\\+[1-9][0-9]{7,14}$'),
+  phone_e164 text not null check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
   phone_hash text not null check (phone_hash ~ '^[a-f0-9]{64}$'),
   code_hash text not null check (code_hash ~ '^[a-f0-9]{64}$'),
   source_hash text not null check (source_hash ~ '^[a-f0-9]{64}$'),
@@ -45,7 +45,7 @@ begin
   end if;
 
   if p_challenge_id is null
-    or p_phone_e164 is null or p_phone_e164 !~ '^\\+[1-9][0-9]{7,14}$'
+    or p_phone_e164 is null or p_phone_e164 !~ '^\+[1-9][0-9]{7,14}$'
     or p_phone_hash is null or p_phone_hash !~ '^[a-f0-9]{64}$'
     or p_code_hash is null or p_code_hash !~ '^[a-f0-9]{64}$'
     or p_source_hash is null or p_source_hash !~ '^[a-f0-9]{64}$' then
