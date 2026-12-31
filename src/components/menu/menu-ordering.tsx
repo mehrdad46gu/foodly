@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Category = { id: string; name: string; icon_key: string; sort_order: number };
@@ -67,7 +67,44 @@ export function MenuOrdering({
   accentClass,
 }: Props) {
   const router = useRouter();
+  const cartStorageKey = "foodly-cart:" + qrToken;
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(cartStorageKey);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((line): line is CartLine =>
+            typeof line === "object" && line !== null &&
+            typeof (line as CartLine).itemId === "string" &&
+            Number.isInteger((line as CartLine).quantity) &&
+            (line as CartLine).quantity >= 1 && (line as CartLine).quantity <= 50 &&
+            typeof (line as CartLine).note === "string" &&
+            (line as CartLine).note.length <= 300 &&
+            items.some((item) => item.id === (line as CartLine).itemId && item.is_available)
+          ).slice(0, 30);
+          setCart(valid);
+        }
+      }
+    } catch {
+      window.localStorage.removeItem(cartStorageKey);
+    } finally {
+      setCartHydrated(true);
+    }
+  }, [cartStorageKey, items]);
+
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      if (cart.length) window.localStorage.setItem(cartStorageKey, JSON.stringify(cart));
+      else window.localStorage.removeItem(cartStorageKey);
+    } catch {
+      // Storage may be disabled or full; checkout remains usable in memory.
+    }
+  }, [cart, cartHydrated, cartStorageKey]);
   const [isCartOpen, setCartOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -152,6 +189,7 @@ export function MenuOrdering({
       }
       window.localStorage.setItem("foodly-order:" + result.order.order_id, credentials.accessToken);
       setAttempt(null);
+      window.localStorage.removeItem(cartStorageKey);
       router.push("/order/" + result.order.order_id);
     } catch {
       setError("ارتباط با سرور برقرار نشد. پس از بررسی اینترنت دوباره تلاش کنید.");
@@ -232,7 +270,7 @@ export function MenuOrdering({
           </div>
           <label className="block text-[11px] font-bold text-[#58656d]">توضیح کلی سفارش (اختیاری)<textarea value={orderNote} onChange={(event) => setOrderNote(event.target.value)} maxLength={500} rows={2} className="mt-2 w-full rounded-xl border border-[#e9e3da] p-3 text-sm font-normal outline-none focus:border-[#f0783c]" placeholder="نکته‌ای که لازم است صندوق‌دار بداند" /></label>
           {error && <p role="alert" className="rounded-xl bg-[#fff0e9] p-3 text-xs leading-6 text-[#a64c2a]">{error}</p>}
-          <button disabled={submitting || !cart.length} type="submit" className="min-h-12 w-full rounded-xl bg-[#f0783c] px-5 text-sm font-black text-white transition hover:bg-[#df6b34] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "در حال ثبت سفارش..." : "ثبت سفارش نهایی"}</button>
+          <button disabled={submitting || !cart.length || !cartHydrated} type="submit" className="min-h-12 w-full rounded-xl bg-[#f0783c] px-5 text-sm font-black text-white transition hover:bg-[#df6b34] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "در حال ثبت سفارش..." : "ثبت سفارش نهایی"}</button>
           <p className="text-center text-[10px] leading-6 text-[#9aa1a4]">پس از ثبت، امکان ویرایش یا لغو سفارش از سمت مشتری وجود ندارد.</p>
         </form>
       </section>
