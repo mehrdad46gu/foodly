@@ -19,6 +19,7 @@ type Review = {
   response_text: string | null;
   created_at: string;
   updated_at?: string;
+  deleted_at?: string | null;
   can_edit?: boolean;
 };
 
@@ -245,12 +246,13 @@ export function CustomerFoodReviews({
 
       {!loading && token && <div className="space-y-5">
         {foods.map((food) => {
-          const ownReview = data.own_reviews.find((review) => review.menu_item_id === food.menu_item_id);
+          const ownReview = data.own_reviews.find((review) => review.menu_item_id === food.menu_item_id && !review.deleted_at);
+          const deletedReview = data.own_reviews.find((review) => review.menu_item_id === food.menu_item_id && Boolean(review.deleted_at));
           const otherReviews = data.public_reviews
             .filter((review) => review.menu_item_id === food.menu_item_id && review.id !== ownReview?.id)
             .slice(0, 6);
           const draft = draftFor(food.menu_item_id, ownReview);
-          const canWrite = !ownReview;
+          const canWrite = !ownReview && !deletedReview;
 
           return (
             <article key={food.menu_item_id} className="rounded-2xl border border-[#eee8df] p-4 sm:p-5">
@@ -258,6 +260,8 @@ export function CustomerFoodReviews({
                 <h3 className="text-sm font-black">{food.item_name}</h3>
                 <span className="rounded-full bg-[#faf4ed] px-3 py-1.5 text-[10px] font-bold text-[#9b6547]">تعداد سفارش: {food.quantity.toLocaleString("fa-IR")}</span>
               </div>
+
+              {deletedReview && !ownReview && <p className="mt-4 rounded-xl bg-[#fbf7f1] p-4 text-xs leading-6 text-[#899197]">نظر قبلی این غذا حذف شده است و برای هر غذا در هر سفارش فقط یک نظر ثبت می‌شود.</p>}
 
               {ownReview ? (
                 <div className="mt-4 rounded-xl bg-[#fbf7f1] p-4">
