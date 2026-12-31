@@ -20,6 +20,15 @@ type Ingredient = {
   is_low_stock: boolean;
   recipe_count: number;
 };
+type Movement = {
+  id: string;
+  ingredient_name: string;
+  movement_type: string;
+  quantity_change: number | string;
+  unit_cost_toman: number | string;
+  reason: string;
+  created_at: string;
+};
 type Recipe = {
   id: string;
   menu_item_id: string;
@@ -50,15 +59,17 @@ export default async function InventoryPage({ searchParams }: {
   const context = await getCurrentUserContext();
   if (!["manager", "cashier"].includes(context.membership.role)) redirect("/no-access");
 
-  const [{ data: ingredientData, error: ingredientError }, { data: recipeData, error: recipeError }, { data: menuItems }, query] = await Promise.all([
+  const [{ data: ingredientData, error: ingredientError }, { data: recipeData, error: recipeError }, { data: movementData, error: movementError }, { data: menuItems }, query] = await Promise.all([
     context.supabase.rpc("list_inventory_ingredients"),
     context.supabase.rpc("list_menu_item_recipes"),
+    context.supabase.rpc("list_inventory_movements", { p_ingredient_id: null, p_limit: 40 }),
     context.supabase.from("menu_items").select("id,name").eq("restaurant_id", context.restaurant.id).is("deleted_at", null).order("name"),
     searchParams,
   ]);
 
   const ingredients = Array.isArray(ingredientData) ? ingredientData as Ingredient[] : [];
   const recipes = Array.isArray(recipeData) ? recipeData as Recipe[] : [];
+  const movements = Array.isArray(movementData) ? movementData as Movement[] : [];
   const foods = menuItems ?? [];
   const lowStock = ingredients.filter((ingredient) => ingredient.is_low_stock).length;
 
@@ -95,7 +106,7 @@ export default async function InventoryPage({ searchParams }: {
 
     {query.error && <p role="alert" className="rounded-xl border border-[#f1d0c0] bg-[#fff4ee] px-4 py-3 text-xs text-[#a64c2a]">{errors[query.error] ?? "عملیات انجام نشد. اطلاعات را بررسی کنید."}</p>}
     {query.success && <p role="status" className="rounded-xl border border-[#cfe6d5] bg-[#f0f8f1] px-4 py-3 text-xs text-[#3d7650]">{successes[query.success] ?? "تغییرات ذخیره شد."}</p>}
-    {(ingredientError || recipeError) && <p role="alert" className="rounded-xl border border-[#f1d0c0] bg-[#fff4ee] px-4 py-3 text-xs text-[#a64c2a]">دریافت اطلاعات انبار کامل نشد. صفحه را تازه‌سازی کنید.</p>}
+    {(ingredientError || recipeError || movementError) && <p role="alert" className="rounded-xl border border-[#f1d0c0] bg-[#fff4ee] px-4 py-3 text-xs text-[#a64c2a]">دریافت اطلاعات انبار کامل نشد. صفحه را تازه‌سازی کنید.</p>}
 
     <section className="grid gap-3 sm:grid-cols-3">
       <div className="rounded-2xl border border-[#ebe5dc] bg-white p-5"><p className="text-[10px] text-[#92999e]">مواد فعال</p><p className="mt-2 text-3xl font-black">{ingredients.length.toLocaleString("fa-IR")}</p></div>
@@ -176,6 +187,35 @@ export default async function InventoryPage({ searchParams }: {
             </details>
           </div>
         </article>)}
+      </div>
+    </section>
+    <section className="rounded-[1.4rem] border border-[#ebe5dc] bg-white p-5 sm:p-6">
+      <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold text-[#d66b37]">دفتر گردش انبار</p><h2 className="mt-1 text-lg font-black">آخرین تغییرات موجودی</h2></div><span className="text-[10px] text-[#92999e]">۴۰ گردش اخیر</span></div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-right text-xs">
+          <thead><tr className="border-b border-[#eee8df] text-[10px] text-[#92999e]"><th className="p-3">تاریخ</th><th className="p-3">ماده</th><th className="p-3">نوع گردش</th><th className="p-3">مقدار</th><th className="p-3">شرح</th></tr></thead>
+          <tbody>{movements.map((movement) => {
+            const ingredient = ingredients.find((entry) => entry.name === movement.ingredient_name);
+            const unit = ingredient?.unit ?? "";
+            const typeNames: Record<string,string> = {
+              opening_balance: "موجودی اولیه",
+              purchase: "خرید",
+              adjustment_in: "اصلاح افزایشی",
+              adjustment_out: "اصلاح کاهشی",
+              order_consumption: "مصرف سفارش",
+              order_reversal: "بازگشت لغو سفارش",
+            };
+            const amount = Number(movement.quantity_change);
+            return <tr key={movement.id} className="border-b border-[#f3f0eb] last:border-0">
+              <td className="whitespace-nowrap p-3 text-[10px] text-[#899197]">{new Intl.DateTimeFormat("fa-IR",{timeZone:"Asia/Tehran",dateStyle:"short",timeStyle:"short"}).format(new Date(movement.created_at))}</td>
+              <td className="p-3 font-bold">{movement.ingredient_name}</td>
+              <td className="p-3">{typeNames[movement.movement_type] ?? movement.movement_type}</td>
+              <td className={"p-3 font-black " + (amount >= 0 ? "text-[#477952]" : "text-[#b35b42]")} dir="ltr">{amount > 0 ? "+" : ""}{new Intl.NumberFormat("fa-IR",{maximumFractionDigits:3}).format(amount)} {unit}</td>
+              <td className="max-w-[220px] truncate p-3 text-[10px] text-[#92999e]">{movement.reason}</td>
+            </tr>;
+          })}</tbody>
+        </table>
+        {!movements.length && <p className="py-6 text-center text-xs text-[#92999e]">هنوز گردش انباری ثبت نشده است.</p>}
       </div>
     </section>
     <p className="text-[10px] leading-6 text-[#9ca2a4]">هر خرید، اصلاح، مصرف سفارش و بازگشت موجودی به‌عنوان یک گردش مستقل ثبت می‌شود. سوابق قبلی پاک نمی‌شوند. تأیید سفارش با موجودی ناکافی متوقف خواهد شد.</p>
