@@ -43,6 +43,14 @@ values
 ('82000000-0000-4000-8000-000000000001','81000000-0000-4000-8000-000000000001','manager','active',now()),
 ('82000000-0000-4000-8000-000000000001','81000000-0000-4000-8000-000000000002','cashier','active',now());
 
+-- Mirror the active subscription required by the real restaurant workspace.
+insert into public.subscriptions (owner_user_id, restaurant_id, status, starts_at, expires_at)
+values (
+  '81000000-0000-4000-8000-000000000001',
+  '82000000-0000-4000-8000-000000000001',
+  'active', now() - interval '1 day', now() + interval '30 days'
+);
+
 insert into public.trusted_devices (id, user_id, token_hash, device_name, user_agent)
 values
 ('83000000-0000-4000-8000-000000000001','81000000-0000-4000-8000-000000000001',repeat('a',64),'Manager device','pgTAP'),
