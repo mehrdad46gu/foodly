@@ -83,7 +83,8 @@ type Props = {
   accentClass: string;
 };
 
-const toman = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";\nconst orderHistoryStorageKey = "foodly-orders-index:v1";
+const toman = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
+const orderHistoryStorageKey = "foodly-orders-index:v1";
 
 function iranianPhone(value: string) {
   const translated = value
@@ -210,7 +211,11 @@ export function MenuOrdering({
       setError("شماره همراه را به شکل ۰۹۱۲۳۴۵۶۷۸۹ وارد کنید.");
       return;
     }
-    if (!cartReady) {\n      setError("سبد خرید هنوز در حال بازیابی است. دوباره تلاش کنید.");\n      return;\n    }\n    if (!cart.length || cart.length > 30) {
+    if (!cartReady) {
+      setError("سبد خرید هنوز در حال بازیابی است. دوباره تلاش کنید.");
+      return;
+    }
+    if (!cart.length || cart.length > 30) {
       setError("سبد خرید خالی یا بیش از حد بزرگ است.");
       return;
     }
