@@ -35,6 +35,20 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Set up Supabase CLI v3 for backup command validation
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+
+      - name: Verify required Supabase CLI v3 dump flags
+        shell: bash
+        run: |
+          supabase db dump --help > /tmp/supabase-db-dump-help.txt
+          grep -q -- '--remote' /tmp/supabase-db-dump-help.txt
+          grep -q -- '--role-only' /tmp/supabase-db-dump-help.txt
+          grep -q -- '--data-only' /tmp/supabase-db-dump-help.txt
+          grep -q -- '--use-copy' /tmp/supabase-db-dump-help.txt
+
       - name: Test Supabase backup health monitor
         run: npm run test:backup
 
