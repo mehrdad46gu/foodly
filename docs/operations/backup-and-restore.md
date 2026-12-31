@@ -117,6 +117,8 @@ Preferred approach: use Supabase's restore-to-new-project flow when the source p
 
 Do not point a production application at the recovery project until the validation checklist below passes and the responsible owner explicitly approves cutover.
 
+**Important side-effect warning:** Supabase's restore-to-new-project operation is a binary restore. Enabled extensions that perform external operations (for example `pg_net`, `pg_cron`, or wrappers) can start running as soon as restoration finishes, and the clone flow does not provide a pre-restore pause/exclusion step for these jobs. Before a drill, inventory such jobs and triggers, keep real SMS/payment/webhook credentials out of the recovery environment until review is complete, and ensure the target cannot contact production systems. If external side effects cannot be made safe, use a reviewed logical-restore procedure that lets the operator inspect/remove those definitions first; account separately for secrets and encryption-root-key material that a logical dump may not include.
+
 For PITR, select the recovery timestamp in the provider's supported restore workflow. Review the PITR add-on status and retention window first. Do not issue a destructive restore request against the live project as an experiment.
 
 ### Validation checklist
