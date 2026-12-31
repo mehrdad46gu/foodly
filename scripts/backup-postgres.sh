@@ -92,7 +92,8 @@ cat > "$WORK_DIR/manifest.json" <<EOF
   "database_exports": ["roles.sql", "schema.sql", "data.sql"],
   "checksums": "SHA256SUMS",
   "encryption": "age",
-  "coverage": "Non-managed Postgres schemas and data plus custom role definitions. Supabase-managed auth/storage schemas, Storage object bytes, and project configuration are not included."
+  "coverage": "Custom role definitions and user-defined schema; data.sql also includes rows from Supabase auth and storage schemas. It does not include managed auth/storage schema definitions, custom policies/triggers on those schemas, Storage object bytes, Vault secrets, or project settings.",
+  "sensitive_data": "data.sql can contain auth.users password hashes, MFA factor secrets, and active refresh tokens; treat the archive as highly sensitive production credential material."
 }
 EOF
 
