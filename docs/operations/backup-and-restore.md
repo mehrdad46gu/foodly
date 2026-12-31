@@ -1,6 +1,6 @@
 # Foodly backup and recovery runbook
 
-Status checked: 2026-12-31. Foodly has a hosted Supabase project and a configured read-only backup-metadata monitor. The external encrypted database-backup workflow is being prepared, but its storage destination and credentials are not yet configured; Storage object backup, complete Auth recovery, and a successful isolated restore drill are also not yet verified.
+Status checked: 2027-01-01. Foodly has a hosted Supabase project and a configured read-only backup-metadata monitor. The encrypted PostgreSQL export workflow and its Backblaze B2 Object Lock preflight/postflight controls are merged into main and covered by mocked CI tests. No live B2 destination, credentials, encrypted upload, complete Auth/Storage recovery, or isolated restore drill has been verified.
 
 ## 1. Recovery objectives
 
@@ -54,7 +54,7 @@ The workflow at `.github/workflows/supabase-database-backup.yml` is designed for
 
 Pricing shown by Backblaze on December 31, 2026: the first 10 GB of storage is free; stored data above that starts at **$6.95 per TB per month**. Egress is free up to 3× the average monthly stored amount, with additional egress priced separately. This is a usage-based service, so review the current rate and usage alerts before activating it; do not assume storage remains free if the database and backup history exceed 10 GB.
 
-**Activation status:** the database-export workflow and its first round of CI tests are merged. The B2-specific Object Lock preflight and per-object retention verification are being validated in a separate PR. Live backup is not active until a private B2 bucket, its approved Compliance retention period, a restricted application key, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. Scheduled execution remains gated by `FOODLY_BACKUP_ENABLED`. A green code CI run is not proof that a live backup has been uploaded.
+**Activation status (2027-01-01):** the encrypted PostgreSQL export workflow is merged through PR #19, and bucket-level preflight plus per-object Compliance retention checks are merged through PR #22. PR #22 CI run `53010526301` passed. Live backup is **not active**: the private B2 bucket, approved Compliance retention duration, restricted application key, database connection URI, and age public recipient are not configured/verified here. Scheduled execution remains gated by `FOODLY_BACKUP_ENABLED`. A green code CI run is not proof that a live backup has been uploaded.
 
 ### Required configuration
 
