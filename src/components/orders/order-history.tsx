@@ -17,7 +17,10 @@ type RecoveredOrder = {
   access_token: string;
 };
 
-type HistoryEntry = Omit<RecoveredOrder, "access_token">;\ntype LocalHistoryResponse = { orders?: HistoryEntry[] };\nconst orderHistoryStorageKey = "foodly-orders-index:v1";\nconst orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type HistoryEntry = Omit<RecoveredOrder, "access_token">;
+type LocalHistoryResponse = { orders?: HistoryEntry[] };
+const orderHistoryStorageKey = "foodly-orders-index:v1";
+const orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const statusLabels: Record<OrderStatus, string> = {
   registered: "در انتظار تأیید",
