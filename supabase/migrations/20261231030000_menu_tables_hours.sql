@@ -662,7 +662,7 @@ grant execute on function public.create_dining_table(text),
   public.reassign_table_qr_code(uuid, uuid),
   public.create_table_reservation(uuid, text, text, timestamptz, timestamptz, text),
   public.cancel_table_reservation(uuid),
-  public.extend_table_reservation(uuid)
+  public.extend_table_reservation(uuid, timestamptz)
 to authenticated;
 
 -- Every new restaurant gets its settings and weekly schedule from the trigger above.
