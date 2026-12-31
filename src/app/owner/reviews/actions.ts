@@ -43,10 +43,13 @@ export async function moderateCustomerReviewAction(input: {
     return { ok: false, error: "اطلاعات تصمیم کامل یا معتبر نیست." };
   }
 
+  // Keep the owner guard outside the catch block so Next.js redirects to
+  // login/no-access are not swallowed and turned into a misleading API result.
+  const { admin, userId } = await requireFoodlyOwner();
+
   try {
     // This guard verifies the configured central owner, the active device
     // session, a verified account, and the required AAL2 MFA assurance.
-    const { admin, userId } = await requireFoodlyOwner();
     const { data, error } = await admin.rpc("resolve_customer_food_review_case", {
       p_review_id: reviewId,
       p_actor_user_id: userId,
