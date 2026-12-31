@@ -362,9 +362,15 @@ select is(
   'A not-yet-arrived active reservation marks the table as reserved'
 );
 
+set local role service_role;
 update public.table_reservations
 set arrived_at = now()
 where id = '69000000-0000-4000-8000-000000000001';
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.role','authenticated',true);
 
 select is(
   (
@@ -376,9 +382,15 @@ select is(
   'An arrived reservation occupies the table'
 );
 
+set local role service_role;
 update public.table_reservations
 set status = 'cancelled', updated_at = now()
 where id = '69000000-0000-4000-8000-000000000001';
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.role','authenticated',true);
 
 select is(
   (
