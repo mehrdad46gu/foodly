@@ -35,22 +35,27 @@ values (
   'active'
 );
 
-insert into public.restaurant_members (restaurant_id, user_id, role, status, joined_at)
+insert into public.preparation_stations (id, restaurant_id, name, slug)
+values
+('63000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','آشپزخانه الف','kitchen-a'),
+('63000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000001','آشپزخانه ب','kitchen-b');
+
+insert into public.restaurant_members (restaurant_id, user_id, role, status, station_id, joined_at)
 values
 (
   '61000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000001',
-  'manager', 'active', now()
+  'manager', 'active', null, now()
 ),
 (
   '61000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000002',
-  'station', 'active', now()
+  'station', 'active', '63000000-0000-4000-8000-000000000001', now()
 ),
 (
   '61000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000003',
-  'station', 'active', now()
+  'station', 'active', '63000000-0000-4000-8000-000000000002', now()
 );
 
 insert into public.subscriptions (owner_user_id, restaurant_id, status, starts_at, expires_at)
@@ -65,19 +70,6 @@ values
 ('60000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001','manager device','test'),
 ('60000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','station A device','test'),
 ('60000000-0000-4000-8000-000000000003','62000000-0000-4000-8000-000000000003','station B device','test');
-
-insert into public.preparation_stations (id, restaurant_id, name, slug)
-values
-('63000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','آشپزخانه الف','kitchen-a'),
-('63000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000001','آشپزخانه ب','kitchen-b');
-
-update public.restaurant_members
-set station_id = '63000000-0000-4000-8000-000000000001'
-where user_id = '60000000-0000-4000-8000-000000000002';
-
-update public.restaurant_members
-set station_id = '63000000-0000-4000-8000-000000000002'
-where user_id = '60000000-0000-4000-8000-000000000003';
 
 insert into public.restaurant_settings (restaurant_id, ordering_enabled, public_menu_enabled)
 values ('61000000-0000-4000-8000-000000000001', true, true)
