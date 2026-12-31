@@ -72,6 +72,7 @@ export function PublicMenu({ data }: PublicMenuProps) {
           qrToken={data.qrToken ?? ""}
           tableLabel={data.table?.label ?? ""}
           orderingEnabled={Boolean(data.table && data.qrToken && data.settings.ordering_enabled)}
+          hasTableAccess={Boolean(data.table && data.qrToken)}
           isOpen={data.hoursInfo.isOpen}
           categories={data.categories}
           items={data.items}
