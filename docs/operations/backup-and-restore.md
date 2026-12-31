@@ -1,6 +1,6 @@
 # Foodly backup and recovery runbook
 
-Status checked: 2026-12-31. This document describes the operational baseline for the current Supabase architecture. It is not evidence that a hosted project, a paid backup plan, external object backup, or a successful restore drill has already been configured.
+Status checked: 2026-12-31. Foodly has a hosted Supabase project and a configured read-only backup-metadata monitor. The external encrypted database-backup workflow is being prepared, but its storage destination and credentials are not yet configured; Storage object backup, complete Auth recovery, and a successful isolated restore drill are also not yet verified.
 
 ## 1. Recovery objectives
 
@@ -177,6 +177,17 @@ Do not copy production personal data into local development or public CI fixture
 Preferred approach: use Supabase's restore-to-new-project flow when the source project/plan supports it, or use the provider's documented backup restore process to create an isolated recovery target. The restore-to-new-project feature currently requires a paid plan and physical backups; verify availability in the Dashboard at the time of the incident.
 
 Do not point a production application at the recovery project until the validation checklist below passes and the responsible owner explicitly approves cutover.
+
+For an external age-encrypted logical archive, first decrypt it on a trusted recovery device using the private identity kept offline, then inspect and verify the contents before any restore:
+
+```bash
+age --decrypt --identity foodly-backup-identity.txt --output foodly-postgres.tar.gz backup.tar.gz.age
+mkdir restore-inspection
+ tar -xzf foodly-postgres.tar.gz -C restore-inspection
+(cd restore-inspection && sha256sum --check SHA256SUMS)
+```
+
+The decrypted SQL files contain sensitive application data. Keep them on an encrypted trusted device, do not upload them to GitHub, and do not restore them into the live project as a test.
 
 **Important side-effect warning:** Supabase's restore-to-new-project operation is a binary restore. Enabled extensions that perform external operations (for example `pg_net`, `pg_cron`, or wrappers) can start running as soon as restoration finishes, and the clone flow does not provide a pre-restore pause/exclusion step for these jobs. Before a drill, inventory such jobs and triggers, keep real SMS/payment/webhook credentials out of the recovery environment until review is complete, and ensure the target cannot contact production systems. If external side effects cannot be made safe, use a reviewed logical-restore procedure that lets the operator inspect/remove those definitions first; account separately for secrets and encryption-root-key material that a logical dump may not include.
 
