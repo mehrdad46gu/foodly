@@ -32,6 +32,19 @@ The check measures navigation transfer size plus same-origin resource transfer s
 
 The unit tests for resource classification, byte accounting, viewport checks, overflow detection, and budget failures run with `npm run test:mobile-layout`.
 
+## First measured baseline
+
+The first successful Chromium resource-budget run for PR #25 (GitHub Actions run 53028168653, 2026-12-31) measured these same-origin resources on the production build. The values were consistent across all five viewport widths.
+
+| Route | Total observed | JavaScript | CSS | Images | Fonts | Requests |
+|---|---:|---:|---:|---:|---:|---:|
+| / | 168.8 KiB | 140.5 KiB | 14.3 KiB | 0.0 KiB | 0.0 KiB | 12 |
+| /login | 167.5 KiB | 140.5 KiB | 14.3 KiB | 0.0 KiB | 0.0 KiB | 14 |
+
+These are measured same-origin browser entries only (navigation document plus same-origin subresources); they are not a complete network-traffic or cross-origin third-party measurement. The zero image/font values describe only these two tested routes and must not be generalized to restaurant menus or other pages.
+
+The PR #25 checks passed, and the post-merge main CI run 53028612852 also passed, including lint, typecheck, production build, Chromium viewport/resource checks, Lighthouse collection, database migration reset, and PostgreSQL security tests. Lighthouse reports are retained as the foodly-mobile-lighthouse-results artifact; numeric Lighthouse category scores have not yet been transcribed into this document.
+
 ## Lighthouse profile
 
 - Routes: `/` (public introduction) and `/login` (manager sign-in).
