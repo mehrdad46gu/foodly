@@ -1,0 +1,162 @@
+# Foodly backup and recovery runbook
+
+Status checked: 2026-12-31. This document describes the operational baseline for the current Supabase architecture. It is not evidence that a hosted project, a paid backup plan, external object backup, or a successful restore drill has already been configured.
+
+## 1. Recovery objectives
+
+Before production launch, the product owner must approve measurable Recovery Point Objective (RPO) and Recovery Time Objective (RTO).
+
+For planning only, the initial MVP target is:
+- RPO: no more than 24 hours of database changes lost.
+- RTO: restore core ordering and manager access within one business day.
+
+These are targets, not current guarantees. Actual results depend on the selected Supabase plan, database size, backup age, available project capacity, Storage object recovery, and the time needed to reconfigure services. Record measured values after a staging restore drill.
+
+## 2. Backup coverage and provider requirements
+
+### PostgreSQL
+
+Supabase currently documents automatic daily database backups for Pro, Team, and Enterprise projects. The documented daily-backup retention is 7 days for Pro, 14 days for Team, and up to 30 days for Enterprise. Free projects do not receive automatic daily backups and must arrange regular exports and off-site storage themselves.
+
+The product currently uses Supabase PostgreSQL. The application repository and versioned migrations are not a substitute for a database backup: they preserve code and schema history, not live customer/order/payment rows.
+
+Production launch gate:
+1. Confirm the actual Supabase plan and the backup retention shown in the Dashboard.
+2. Confirm a recent completed backup exists.
+3. If the project remains on Free, do not claim scheduled backup coverage. A separate secure export and off-site storage process must be configured before real customer data is accepted.
+4. Decide whether Point-in-Time Recovery (PITR) is worth its additional recurring cost for the desired RPO. Do not enable a paid add-on without reviewing its current price and retention window.
+
+Supabase documentation:
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/guides/platform/manage-your-usage/point-in-time-recovery
+
+### Storage objects and project configuration
+
+A database backup does not contain the binary objects stored through Supabase Storage; it contains database metadata only. Deleted images or other uploaded files are not brought back merely by restoring an older database backup.
+
+The following items require a separate inventory and recovery procedure:
+- Storage bucket objects, including restaurant logos, covers, and food images.
+- Bucket privacy/public settings and Storage policies.
+- Edge Functions and their deployment configuration.
+- Auth settings, provider configuration, redirect URLs, and API keys.
+- Realtime settings, webhooks, external integrations, and secrets.
+- Custom database role passwords, which must be reset after a daily-backup restore if custom roles are used.
+
+A restore-to-new-project operation copies database data but requires manual reconfiguration of several project services. Storage objects and settings, Edge Functions, Auth settings/API keys, Realtime settings, and integrations are not automatically recreated by that process.
+
+Reference: https://supabase.com/docs/guides/platform/clone-project
+
+## 3. Automated backup freshness monitor
+
+The workflow at .github/workflows/supabase-backup-health.yml checks the official Supabase Management API once daily at 04:17 UTC and can also be started manually from GitHub Actions.
+
+It is deliberately read-only. It:
+- Calls GET /v1/projects/{ref}/database/backups.
+- Finds the newest record with status COMPLETED.
+- Fails when no completed backup is listed or the newest completed backup is older than 36 hours.
+- Reports the project region, backup timestamp/age, backup type, failed-record count, and PITR/WAL-G flags.
+- Never downloads customer data, database dumps, Storage objects, or secrets.
+- Does not create, delete, or restore backups.
+
+The API endpoint requires the fine-grained Management API permission backups_read (under database:read).
+
+### GitHub configuration
+
+In the GitHub repository, add these Actions repository secrets:
+- SUPABASE_ACCESS_TOKEN: a fine-grained Supabase Management API token limited to database backup read access (backups_read).
+- SUPABASE_PROJECT_REF: the project's 20-character reference.
+
+Do not use the Supabase service-role key, database password, or an unrestricted token for this check. Never put a token in source code, workflow YAML, issue comments, or logs.
+
+If either secret is missing, the scheduled or manually triggered workflow fails with an explicit configuration error. It does not report a green backup-health result without inspecting the project. After adding the secrets, run the workflow manually once and inspect the job summary.
+
+The 36-hour freshness threshold is an operational stale-backup alarm with a 12-hour grace beyond a nominal daily cycle; it is not a guarantee that the actual RPO is 36 hours or less. The provisional RPO target remains 24 hours, but daily snapshot timing and provider scheduling can affect the achieved recovery point. A tighter RPO requires evaluating PITR and validating it in a restore drill. Do not promise the target until that drill measures it.
+
+API reference: https://supabase.com/docs/reference/api/v1-list-all-backups
+
+### What the monitor does not prove
+
+A successful API check proves only that Supabase reported a sufficiently recent completed backup record. It does not:
+- Perform a restore or prove that a backup is internally restorable.
+- Verify continuity of WAL archives or guarantee a precise PITR restore point.
+- Back up or verify Storage object bytes.
+- Verify Auth, Edge Functions, Realtime, webhook, email/SMS, or payment gateway configuration.
+- Replace a human-reviewed restore drill.
+
+The output explicitly states that it is a metadata check, not a restore test.
+
+## 4. Retention and deletion policy
+
+Until the operating jurisdiction and applicable accounting/privacy obligations are confirmed, Foodly must not run an automated purge of financial or operational ledgers.
+
+| Data group | Temporary operational rule | Deletion condition |
+| --- | --- | --- |
+| Orders, order status events, inventory transactions | Preserve the business record and its audit trail | No automatic purge until legal retention policy is approved |
+| Subscription payments, invoices, refunds, payment audit | Preserve append-only financial history | No automatic purge until accounting/legal retention is approved |
+| Security and administrative audit events | Preserve evidence of sensitive actions | Purge only under an approved retention schedule |
+| Deleted staff records and soft-deleted operational items | Keep the existing 30-day restore window where applicable | Hard-delete only after that window and after dependency checks |
+| Customer contact data | Collect the minimum needed; restrict access by role | Retain only while needed for the documented operational purpose or legal requirement |
+| Storage objects | Keep object ownership/path linked to the restaurant; track deletions | Delete only through an audited process coordinated with database records |
+| Provider backups | Follow the selected Supabase plan's available retention window | Provider-managed according to plan and project lifecycle |
+
+Do not copy production personal data into local development or public CI fixtures. Use synthetic or anonymized data for restore drills. Ensure a deletion request is reconciled across active rows, Storage objects, audit requirements, and retained backups; an old provider backup may contain records that have since been deleted from the live project.
+
+## 5. Restore procedure
+
+### Before starting
+
+1. Open an incident record. Record the incident identifier, discovery time, suspected data-loss start, decision owner, and affected services.
+2. Pause risky writes or scheduled jobs if doing so is safe. Do not delete or overwrite the source project.
+3. Select a recovery point that is before the corruption/deletion event.
+4. Confirm that the target is a separate temporary/staging Supabase project in the intended region.
+5. Confirm who is authorized to approve restoration and cutover. A restore can replace data and must never be started merely as a routine health check.
+
+### Restore into a separate project
+
+Preferred approach: use Supabase's restore-to-new-project flow when the source project/plan supports it, or use the provider's documented backup restore process to create an isolated recovery target. The restore-to-new-project feature currently requires a paid plan and physical backups; verify availability in the Dashboard at the time of the incident.
+
+Do not point a production application at the recovery project until the validation checklist below passes and the responsible owner explicitly approves cutover.
+
+**Important side-effect warning:** Supabase's restore-to-new-project operation is a binary restore. Enabled extensions that perform external operations (for example `pg_net`, `pg_cron`, or wrappers) can start running as soon as restoration finishes, and the clone flow does not provide a pre-restore pause/exclusion step for these jobs. Before a drill, inventory such jobs and triggers, keep real SMS/payment/webhook credentials out of the recovery environment until review is complete, and ensure the target cannot contact production systems. If external side effects cannot be made safe, use a reviewed logical-restore procedure that lets the operator inspect/remove those definitions first; account separately for secrets and encryption-root-key material that a logical dump may not include.
+
+For PITR, select the recovery timestamp in the provider's supported restore workflow. Review the PITR add-on status and retention window first. Do not issue a destructive restore request against the live project as an experiment.
+
+### Validation checklist
+
+- [ ] Record the source backup/recovery timestamp and the target project reference in the incident record.
+- [ ] Confirm all expected migrations/schema objects exist and no migration is unexpectedly missing.
+- [ ] Compare aggregate counts for restaurants, memberships, tables, menu items, orders, delivered orders, subscriptions, payments, refunds, and inventory transactions against known reference metrics.
+- [ ] Run database security tests and verify RLS tenant isolation between at least two synthetic/test restaurants.
+- [ ] Verify role behavior: manager, cashier, and station worker; confirm station access remains scoped to its own station.
+- [ ] Test Auth sign-in with a controlled test account; review custom DB roles and reset any custom-role passwords that were not carried by the backup.
+- [ ] Re-deploy and verify Edge Functions; reapply Auth provider/redirect, Realtime, webhook, and integration settings from the approved configuration inventory.
+- [ ] Restore Storage objects through the separate object-backup process; compare object counts and checksums where a manifest exists.
+- [ ] Test representative public menu images and private object access rules.
+- [ ] Verify SMS/payment providers in sandbox or with non-customer test credentials before reopening production traffic.
+- [ ] Record validation outcomes, measured RPO/RTO, missing items, and approval for cutover.
+
+Supabase references:
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/guides/platform/clone-project
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+
+## 6. Recovery audit record
+
+For every restore, record:
+- Incident ID and reason.
+- Approver and operator.
+- Source project identifier and target project identifier.
+- Recovery source (daily backup or PITR) and exact timestamp.
+- Restore start/end timestamps.
+- Measured RPO and RTO.
+- Migration, RLS, Auth, Storage, Edge Function, and integration validation results.
+- Missing or reconciled records.
+- Secret/key rotation performed, when applicable.
+- Cutover approval and time.
+- Follow-up actions and owner.
+
+Never paste API tokens, database URLs, customer records, backup downloads, or raw production exports into the audit note or GitHub.
+
+## 7. Current implementation boundary
+
+The repository contains the backup metadata checker, unit tests, a scheduled/manual GitHub workflow, and this runbook. The repository does not yet have a hosted Supabase project linked, configured GitHub secrets, an independent Storage object backup target, or a completed restore drill. Those are explicit release gates, not implied by green CI.

@@ -35,6 +35,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Test Supabase backup health monitor
+        run: npm run test:backup
+
       - name: Check TypeScript
         run: npm run typecheck
 
