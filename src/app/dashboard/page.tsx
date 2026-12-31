@@ -12,27 +12,47 @@ function Metric({ label, value, note, href }: { label: string; value: string; no
 export default async function DashboardPage() {
   const { restaurant, membership, profile, supabase } = await getCurrentUserContext();
   const canManage = membership.role === "manager" || membership.role === "cashier";
-  const [categories, foods, tables, settings, ordersResult, inventoryResult] = await Promise.all([
-    canManage ? supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id).is("deleted_at", null) : Promise.resolve({ count: null }),
-    canManage ? supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id).is("deleted_at", null) : Promise.resolve({ count: null }),
-    canManage ? supabase.from("dining_tables").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id).is("deleted_at", null).eq("is_active", true) : Promise.resolve({ count: null }),
-    canManage ? supabase.from("restaurant_settings").select("public_menu_enabled, active_theme").eq("restaurant_id", restaurant.id).maybeSingle() : Promise.resolve({ data: null }),
-    canManage ? supabase.rpc("list_restaurant_orders", { p_limit: 100 }) : Promise.resolve({ data: [] }),
-    canManage ? supabase.rpc("list_inventory_ingredients") : Promise.resolve({ data: [] }),
+  const [metricsResult, settings, announcementResult] = await Promise.all([
+    canManage
+      ? supabase.rpc("get_restaurant_dashboard_metrics")
+      : Promise.resolve({ data: null, error: null }),
+    canManage
+      ? supabase.from("restaurant_settings").select("public_menu_enabled, active_theme").eq("restaurant_id", restaurant.id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    membership.role === "manager"
+      ? supabase.rpc("list_my_foodly_announcements", { p_limit: 100 })
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  const orderRows = Array.isArray(ordersResult.data) ? ordersResult.data as { status: string }[] : [];
-  const activeOrdersCount = orderRows.filter((order) => ["registered", "confirmed", "preparing"].includes(order.status)).length;
-  const inventoryRows = Array.isArray(inventoryResult.data) ? inventoryResult.data as { is_low_stock: boolean }[] : [];
-  const lowStockCount = inventoryRows.filter((ingredient) => ingredient.is_low_stock).length;
-  const announcementResult = membership.role === "manager"
-    ? await supabase.rpc("list_my_foodly_announcements", { p_limit: 100 })
-    : { data: [], error: null };
+  type DashboardMetrics = {
+    categories_count: number | null;
+    items_count: number | null;
+    active_tables_count: number | null;
+    active_orders_count: number | null;
+    low_stock_count: number | null;
+  };
+  const metrics = metricsResult.data as DashboardMetrics | null;
+  const metricValue = (key: keyof DashboardMetrics) =>
+    metricsResult.error || !metrics || (metrics[key] === null || metrics[key] === undefined)
+      ? "—"
+      : String(metrics[key]);
   const announcementRows = Array.isArray(announcementResult.data)
     ? announcementResult.data as { read_at: string | null }[]
     : [];
   const unreadAnnouncementsCount = announcementResult.error
     ? "—"
     : String(announcementRows.filter((announcement) => !announcement.read_at).length);
+  const menuStatusLabel = settings.error || !settings.data
+    ? "وضعیت نامشخص است"
+    : settings.data.public_menu_enabled
+      ? "منو قابل مشاهده است"
+      : "نمایش منو غیرفعال است";
+  const menuThemeLabel = settings.error || !settings.data
+    ? "نامشخص"
+    : settings.data.active_theme === "midnight"
+      ? "سرمه‌ای"
+      : settings.data.active_theme === "minimal"
+        ? "ساده"
+        : "نارنجی روشن";
   const greeting = profile?.full_name ? "سلام " + profile.full_name : "به فضای کاری Foodly خوش آمدید";
   return <div className="space-y-7">
     <section className="relative overflow-hidden rounded-[1.8rem] bg-[#202a32] px-6 py-7 text-white sm:px-9 sm:py-9">
@@ -49,11 +69,11 @@ export default async function DashboardPage() {
     </section>
     {canManage ? <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Metric label="دسته‌بندی‌های منو" value={String(categories.count ?? 0)} note="دسته‌بندی‌های ثبت‌شده" href="/dashboard/menu" />
-        <Metric label="آیتم‌های منو" value={String(foods.count ?? 0)} note="غذاها و نوشیدنی‌ها" href="/dashboard/menu" />
-        <Metric label="میزهای فعال" value={String(tables.count ?? 0)} note="میزهای آماده استفاده" href="/dashboard/tables" />
-        <Metric label="سفارش‌های باز" value={String(activeOrdersCount)} note="در انتظار تأیید یا آماده‌سازی" href="/dashboard/orders" />
-        <Metric label="مواد نیازمند تأمین" value={String(lowStockCount)} note="بر اساس حد هشدار انبار" href="/dashboard/inventory" />
+        <Metric label="دسته‌بندی‌های منو" value={metricValue("categories_count")} note="دسته‌بندی‌های ثبت‌شده" href="/dashboard/menu" />
+        <Metric label="آیتم‌های منو" value={metricValue("items_count")} note="غذاها و نوشیدنی‌ها" href="/dashboard/menu" />
+        <Metric label="میزهای فعال" value={metricValue("active_tables_count")} note="میزهای آماده استفاده" href="/dashboard/tables" />
+        <Metric label="سفارش‌های باز" value={metricValue("active_orders_count")} note="در انتظار تأیید یا آماده‌سازی" href="/dashboard/orders" />
+        <Metric label="مواد نیازمند تأمین" value={metricValue("low_stock_count")} note="بر اساس حد هشدار انبار" href="/dashboard/inventory" />
         <Metric label="گزارش عملکرد" value="مشاهده" note="فروش، میزها و ساعات شلوغ" href="/dashboard/reports" />
         {membership.role === "manager" && <Metric label="اطلاعیه‌های رسمی" value={unreadAnnouncementsCount} note="پیام‌های رسمی خوانده‌نشدهٔ Foodly" href="/dashboard/announcements" />}
       </section>
@@ -68,8 +88,8 @@ export default async function DashboardPage() {
           </div>
         </div>
         <div className="rounded-[1.5rem] border border-[#ebe5dc] bg-[#fffaf5] p-6 sm:p-7">
-          <p className="text-[10px] font-bold text-[#c36a3c]">وضعیت منوی عمومی</p><h2 className="mt-2 text-lg font-black">{settings.data?.public_menu_enabled ? "منو قابل مشاهده است" : "نمایش منو غیرفعال است"}</h2>
-          <p className="mt-3 text-xs leading-7 text-[#8c8f8e]">قالب فعال: {settings.data?.active_theme === "midnight" ? "سرمه‌ای" : settings.data?.active_theme === "minimal" ? "ساده" : "نارنجی روشن"}</p>
+          <p className="text-[10px] font-bold text-[#c36a3c]">وضعیت منوی عمومی</p><h2 className="mt-2 text-lg font-black">{menuStatusLabel}</h2>
+          <p className="mt-3 text-xs leading-7 text-[#8c8f8e]">قالب فعال: {menuThemeLabel}</p>
           <Link href="/dashboard/settings" className="mt-5 inline-flex rounded-full border border-[#e8d5c6] bg-white px-4 py-2.5 text-xs font-bold text-[#a95b32]">تنظیم ظاهر و نمایش</Link>
         </div>
       </section>

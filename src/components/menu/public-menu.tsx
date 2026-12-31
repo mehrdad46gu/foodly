@@ -35,10 +35,10 @@ export function PublicMenu({ data }: PublicMenuProps) {
     </header>
     <section className="mx-auto max-w-6xl px-4 sm:px-7">
       <div className={"relative overflow-hidden rounded-[2rem] " + (dark ? "bg-[#26364d]" : "bg-[#202a32]")}>
-        {data.settings.cover_url && <img src={data.settings.cover_url} alt="" className="absolute inset-0 size-full object-cover opacity-35" />}
+        {data.settings.cover_url && <img src={data.settings.cover_url} alt="" aria-hidden="true" loading="eager" decoding="async" fetchPriority="low" className="absolute inset-0 size-full object-cover opacity-35" />}
         <div className="absolute inset-0 bg-gradient-to-l from-[#18212a]/95 via-[#18212a]/75 to-transparent" />
         <div className="relative flex min-h-[220px] items-end gap-4 p-6 text-white sm:min-h-[270px] sm:p-9">
-          {data.settings.logo_url && <img src={data.settings.logo_url} alt="" className="size-16 rounded-2xl border border-white/20 bg-white object-cover shadow-xl sm:size-20" />}
+          {data.settings.logo_url && <img src={data.settings.logo_url} alt="" decoding="async" className="size-16 rounded-2xl border border-white/20 bg-white object-cover shadow-xl sm:size-20" />}
           <div className="max-w-2xl"><p className="text-[10px] font-bold tracking-widest text-[#ffb58f]">منوی رسمی مجموعه</p><h1 className="mt-2 text-2xl font-black sm:text-4xl">{data.restaurant.name}</h1>{data.settings.public_description && <p className="mt-3 max-w-xl text-xs leading-7 text-white/70 sm:text-sm">{data.settings.public_description}</p>}</div>
         </div>
       </div>
