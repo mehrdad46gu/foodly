@@ -174,6 +174,7 @@ export default async function OwnerReviewModerationPage() {
             <p className="mt-1 text-[11px] text-[#858d92]">فضای مالک مرکزی · {profile.full_name ?? "مالک Foodly"}</p>
           </div>
           <nav className="flex items-center gap-2">
+            <Link href="/owner" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f]">داشبورد مرکزی</Link>
             <Link href="/owner/subscriptions" className="rounded-xl border border-[#e5ded4] bg-white px-3 py-2.5 text-[11px] font-bold text-[#5f6b72] transition hover:border-[#edb18f] hover:text-[#b65b31]">اشتراک‌ها و پرداخت‌ها</Link>
             <Link href="/" className="rounded-xl bg-[#202a32] px-3 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#34434d]">سایت اصلی</Link>
           </nav>
