@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm run build",
     "test:backup": "node --test scripts/check-supabase-backups.test.mjs",
-    "test:mobile-layout": "node --test scripts/check-mobile-layout.test.mjs"
+    "test:mobile-layout": "node --test scripts/check-mobile-layout.test.mjs",
+    "test:staging-responsive": "node --test scripts/check-staging-responsive.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
