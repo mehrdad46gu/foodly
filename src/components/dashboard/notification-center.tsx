@@ -324,7 +324,7 @@ export function NotificationCenter({ role }: { role: string }) {
               <div className="flex items-center justify-between gap-3 rounded-xl bg-[#f8f5ef] p-3">
                 <div>
                   <p className="text-xs font-black text-[#35424a]">بی‌صداکردن همه</p>
-                  <p className="mt-1 text-[10px] text-[#899197]">اعلان‌های دیداری و صدا را متوقف می‌کند.</p>
+                  <p className="mt-1 text-[10px] text-[#899197]">اعلان مرورگر و صدا را متوقف می‌کند؛ فهرست اعلان‌ها باقی می‌ماند.</p>
                 </div>
                 <input
                   aria-label="بی‌صداکردن همه اعلان‌ها"
@@ -337,7 +337,7 @@ export function NotificationCenter({ role }: { role: string }) {
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-xs font-black text-[#35424a]">تنظیمات هر رویداد</h3>
+                <div><h3 className="text-xs font-black text-[#35424a]">تنظیمات هر رویداد</h3><p className="mt-1 text-[10px] leading-5 text-[#92999e]">خاموش‌کردن یک دسته، هشدار مرورگر و صدای همان رویداد را متوقف می‌کند؛ سابقهٔ آن در فهرست اعلان‌ها باقی می‌ماند.</p></div>
                 {visibleCategories.map((category) => (
                   <div key={category} className="rounded-xl border border-[#eee8df] p-3">
                     <p className="text-xs font-bold text-[#39464e]">{labels[category]}</p>
