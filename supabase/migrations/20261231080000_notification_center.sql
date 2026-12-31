@@ -91,6 +91,8 @@ declare
   v_role public.member_role;
   v_station_id uuid;
   v_inserted integer;
+  v_permission_key text;
+  v_allowed boolean;
 begin
   if p_restaurant_id is null or p_user_id is null
     or p_event_key is null or char_length(p_event_key) not between 8 and 220
@@ -124,6 +126,36 @@ begin
     if v_role <> 'station' or v_station_id is distinct from p_station_id then
       return false;
     end if;
+  end if;
+
+  if p_category in ('new_review', 'review_reported') then
+    if v_role <> 'manager' then return false; end if;
+  else
+    v_permission_key := case
+      when p_category in ('new_order', 'all_items_ready') then 'orders.view'
+      when p_category = 'table_released' then 'tables.view'
+      when p_category = 'low_stock' then 'inventory.view'
+      when p_category = 'station_assignment' then 'station.orders.view'
+      else null
+    end;
+
+    if v_permission_key is null then return false; end if;
+
+    select coalesce(
+      override.allowed,
+      private.role_default_permission(v_role, v_permission_key)
+    )
+    into v_allowed
+    from public.restaurant_members rm
+    left join public.member_permission_overrides override
+      on override.restaurant_id = rm.restaurant_id
+      and override.user_id = rm.user_id
+      and override.permission_key = v_permission_key
+    where rm.restaurant_id = p_restaurant_id
+      and rm.user_id = p_user_id
+      and rm.status = 'active';
+
+    if not coalesce(v_allowed, false) then return false; end if;
   end if;
 
   insert into public.foodly_notifications (
@@ -482,6 +514,7 @@ begin
   from public.restaurant_members rm
   where rm.user_id = auth.uid()
     and rm.status = 'active'
+    and private.current_session_is_active()
     and rm.role in ('manager', 'cashier')
   limit 1;
 
@@ -575,7 +608,9 @@ begin
   select rm.restaurant_id, rm.role, rm.station_id
   into v_restaurant_id, v_role, v_station_id
   from public.restaurant_members rm
-  where rm.user_id = auth.uid() and rm.status = 'active'
+  where rm.user_id = auth.uid()
+    and rm.status = 'active'
+    and private.current_session_is_active()
   limit 1;
 
   if v_restaurant_id is null then
@@ -649,7 +684,9 @@ begin
   select rm.restaurant_id, rm.role
   into v_restaurant_id, v_role
   from public.restaurant_members rm
-  where rm.user_id = auth.uid() and rm.status = 'active'
+  where rm.user_id = auth.uid()
+    and rm.status = 'active'
+    and private.current_session_is_active()
   limit 1;
 
   if v_restaurant_id is null then
@@ -666,11 +703,14 @@ begin
   into v_categories
   from (
     select unnest(
-      case when v_role = 'station'
-        then array['station_assignment']::text[]
-        else array[
+      case
+        when v_role = 'station' then array['station_assignment']::text[]
+        when v_role = 'manager' then array[
           'new_order', 'all_items_ready', 'table_released',
           'low_stock', 'new_review', 'review_reported'
+        ]::text[]
+        else array[
+          'new_order', 'all_items_ready', 'table_released', 'low_stock'
         ]::text[]
       end
     ) as category
@@ -707,7 +747,9 @@ begin
   select rm.restaurant_id, rm.role, rm.station_id
   into v_restaurant_id, v_role, v_station_id
   from public.restaurant_members rm
-  where rm.user_id = auth.uid() and rm.status = 'active'
+  where rm.user_id = auth.uid()
+    and rm.status = 'active'
+    and private.current_session_is_active()
   limit 1;
 
   if v_restaurant_id is null or p_notification_id is null then return false; end if;
@@ -742,7 +784,9 @@ begin
   select rm.restaurant_id, rm.role, rm.station_id
   into v_restaurant_id, v_role, v_station_id
   from public.restaurant_members rm
-  where rm.user_id = auth.uid() and rm.status = 'active'
+  where rm.user_id = auth.uid()
+    and rm.status = 'active'
+    and private.current_session_is_active()
   limit 1;
 
   if v_restaurant_id is null then
@@ -782,7 +826,9 @@ begin
   select rm.restaurant_id, rm.role
   into v_restaurant_id, v_role
   from public.restaurant_members rm
-  where rm.user_id = auth.uid() and rm.status = 'active'
+  where rm.user_id = auth.uid()
+    and rm.status = 'active'
+    and private.current_session_is_active()
   limit 1;
 
   if v_restaurant_id is null then
@@ -827,7 +873,9 @@ declare
 begin
   select rm.restaurant_id into v_restaurant_id
   from public.restaurant_members rm
-  where rm.user_id = auth.uid() and rm.status = 'active'
+  where rm.user_id = auth.uid()
+    and rm.status = 'active'
+    and private.current_session_is_active()
   limit 1;
 
   if v_restaurant_id is null then
