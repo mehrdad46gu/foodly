@@ -104,6 +104,15 @@ export function OrderHistory() {
     setNotice("");
     setLoading(true);
     try {
+      try {
+        const storageProbe = "foodly-storage-probe";
+        window.localStorage.setItem(storageProbe, "ok");
+        window.localStorage.removeItem(storageProbe);
+      } catch {
+        setError("ذخیره‌سازی مرورگر در دسترس نیست؛ بدون آن امکان نگهداری امن کد پیگیری وجود ندارد.");
+        return;
+      }
+
       const response = await fetch("/api/orders/recovery/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -200,7 +209,10 @@ export function OrderHistory() {
         ? refreshedResult.orders
         : saved;
       refreshedOrders.sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at));
-      const nextIds = refreshedOrders.slice(0, 50).map((order) => order.order_id);
+      const nextIds = [...refreshedOrders]
+        .sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at))
+        .slice(-50)
+        .map((order) => order.order_id);
       window.localStorage.setItem(orderHistoryStorageKey, JSON.stringify(nextIds));
       setOrders(refreshedOrders);
       setChallengeId("");
