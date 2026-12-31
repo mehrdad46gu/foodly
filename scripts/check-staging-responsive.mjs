@@ -141,15 +141,6 @@ export function evaluateResponsiveSnapshot(snapshot) {
   return violations;
 }
 
-function readBase64Env(value, name) {
-  if (!value) return null;
-  try {
-    return JSON.parse(Buffer.from(value, "base64").toString("utf8"));
-  } catch {
-    throw new Error(name + " is not valid base64-encoded Playwright storage state.");
-  }
-}
-
 async function checkPage(browser, baseUrl, route, viewport, storageState, label, failures) {
   const context = await browser.newContext({
     viewport,
