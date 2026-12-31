@@ -862,7 +862,7 @@ revoke all on function public.submit_public_order(text, uuid, text, text, text, 
   public.reject_restaurant_order(uuid, text),
   public.update_station_order_item(uuid, text),
   public.deliver_restaurant_order(uuid),
-  public.cancel_restaurant_order(uuid)
+  public.cancel_restaurant_order(uuid, text)
 from public;
 
 grant execute on function public.submit_public_order(text, uuid, text, text, text, jsonb, text),
@@ -873,7 +873,7 @@ grant execute on function public.list_restaurant_orders(integer),
   public.confirm_restaurant_order(uuid),
   public.reject_restaurant_order(uuid, text),
   public.deliver_restaurant_order(uuid),
-  public.cancel_restaurant_order(uuid)
+  public.cancel_restaurant_order(uuid, text)
 to authenticated;
 
 grant execute on function public.list_station_orders(integer),
