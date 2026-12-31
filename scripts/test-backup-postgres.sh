@@ -188,7 +188,7 @@ tar -xzf "$test_dir/decrypted-archive.tar.gz" -C "$test_dir/restored"
   grep -Fq "MOCK_ROLE_DEFINITION" roles.sql
   grep -Fq "MOCK_APPLICATION_SCHEMA" schema.sql
   grep -Fq "MOCK_APPLICATION_ROW" data.sql
-  grep -Fq '"Supabase CLI excludes managed auth and storage schemas"' manifest.json
+  grep -Fq "Supabase CLI excludes managed auth and storage schemas" manifest.json
 )
 
 grep -Fq "uploaded and size-verified" "$GITHUB_STEP_SUMMARY"
