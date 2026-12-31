@@ -148,8 +148,11 @@ begin
     or p_customer_name is null or char_length(trim(p_customer_name)) not between 2 and 80
     or p_customer_phone_e164 is null or p_customer_phone_e164 !~ '^\+[1-9][0-9]{7,14}$'
     or p_order_note is null or char_length(p_order_note) > 500
-    or p_items is null or jsonb_typeof(p_items) <> 'array'
-    or jsonb_array_length(p_items) not between 1 and 30 then
+    or p_items is null
+    or case when jsonb_typeof(p_items) = 'array'
+      then jsonb_array_length(p_items) not between 1 and 30
+      else true
+    end then
     raise exception 'invalid_order_request' using errcode = '22023';
   end if;
 
@@ -289,7 +292,7 @@ begin
   ) grouped
   join public.menu_items mi on mi.id = grouped.menu_item_id and mi.restaurant_id = v_restaurant_id;
 
-  if v_total <= 0 or v_total > 1000000000000 then
+  if v_total < 0 or v_total > 1000000000000 then
     raise exception 'invalid_order_total' using errcode = '22003';
   end if;
 
