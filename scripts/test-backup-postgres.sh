@@ -10,6 +10,10 @@ command -v age-keygen >/dev/null 2>&1 || {
   echo "age-keygen is required for the PostgreSQL backup integration test." >&2
   exit 1
 }
+command -v jq >/dev/null 2>&1 || {
+  echo "jq is required for the PostgreSQL backup integration test." >&2
+  exit 1
+}
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 test_dir="$(mktemp -d)"
@@ -215,6 +219,8 @@ tar -xzf "$test_dir/decrypted-archive.tar.gz" -C "$test_dir/restored"
   grep -Fq "MOCK_APPLICATION_SCHEMA" schema.sql
   grep -Fq "MOCK_APPLICATION_ROW" data.sql
   grep -Fq "Supabase CLI excludes managed auth and storage schemas" manifest.json
+  grep -Fq '"bucket_object_lock_mode": "COMPLIANCE"' manifest.json
+  grep -Fq '"bucket_default_retention": "30 days"' manifest.json
 )
 
 grep -Fq "uploaded, size-verified, and protected by COMPLIANCE Object Lock" "$GITHUB_STEP_SUMMARY"
