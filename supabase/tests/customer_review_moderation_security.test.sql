@@ -185,7 +185,7 @@ select throws_ok(
     'دلیل آزمایش معتبر'
   )$$,
   '42501',
-  'service_role_required',
+  'permission denied for function resolve_customer_food_review_case',
   'An authenticated user cannot call the central moderation RPC'
 );
 
@@ -299,7 +299,7 @@ select throws_ok(
     'پس از بازبینی دوباره قابل انتشار است'
   )$$,
   '42501',
-  'service_role_required',
+  'permission denied for function resolve_customer_food_review_case',
   'Anonymous callers cannot invoke central moderation'
 );
 
