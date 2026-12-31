@@ -71,11 +71,7 @@ run_dump() {
 
 run_dump "roles" "$WORK_DIR/roles.sql" --role-only
 run_dump "schema" "$WORK_DIR/schema.sql"
-run_dump "data" "$WORK_DIR/data.sql" \
-  --use-copy --data-only \
-  -x "storage.buckets_vectors" \
-  -x "storage.vector_indexes" \
-  -x "storage.buckets_analytics"
+run_dump "data" "$WORK_DIR/data.sql" --use-copy --data-only
 
 (
   cd "$WORK_DIR"
@@ -93,8 +89,8 @@ cat > "$WORK_DIR/manifest.json" <<EOF
   "database_exports": ["roles.sql", "schema.sql", "data.sql"],
   "checksums": "SHA256SUMS",
   "encryption": "age",
-  "coverage": "Custom role definitions and user-defined schema; data.sql also includes rows from Supabase auth and storage schemas. It does not include managed auth/storage schema definitions, custom policies/triggers on those schemas, Storage object bytes, Vault secrets, or project settings.",
-  "sensitive_data": "data.sql can contain auth.users password hashes, MFA factor secrets, and active refresh tokens; treat the archive as highly sensitive production credential material."
+  "coverage": "PostgreSQL role definitions plus user-defined schemas and their data. Supabase CLI excludes managed auth and storage schemas and extension-created schemas from db dump. Storage object bytes, Auth users, managed schema definitions, Vault secrets, and project settings are not included.",
+  "sensitive_data": "The archive can contain customer contact details, order records, and other confidential application data; treat it as sensitive production data."
 }
 EOF
 
@@ -151,8 +147,9 @@ if [[ -n "$GITHUB_STEP_SUMMARY" ]]; then
     printf -- '- Object key: %s\n' "$object_key"
     printf -- '- Encrypted size: %s bytes\n' "$expected_size"
     printf -- '- Encryption: age client-side encryption\n'
-    printf -- '- Scope: roles, user-defined schema, and row data including Auth/Storage metadata\n'
-    printf -- '- Not covered: managed Auth/Storage schema definitions, custom policies/triggers, Storage object bytes, project settings, and restore validation\n'
-    printf -- '- Sensitivity: data.sql may contain Auth password hashes, MFA factor secrets, and refresh tokens\n'
+    printf -- '- Scope: PostgreSQL role definitions, user-defined schema and its row data\n'
+    printf -- '- Excluded by Supabase CLI: managed Auth/Storage schemas and extension-created schemas\n'
+    printf -- '- Not covered: Auth users, Storage metadata/object bytes, project settings, and restore validation\n'
+    printf -- '- Sensitivity: application data may include customer contact details and order records\n'
   } >> "$GITHUB_STEP_SUMMARY"
 fi
