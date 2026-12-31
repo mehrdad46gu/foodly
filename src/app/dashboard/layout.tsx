@@ -14,6 +14,7 @@ const navigation = [
   { href: "/dashboard/orders", label: "سفارش‌ها", icon: "≋", roles: ["manager", "cashier"] },
   { href: "/dashboard/inventory", label: "موجودی انبار", icon: "▣", roles: ["manager", "cashier"] },
   { href: "/dashboard/reports", label: "گزارش‌ها", icon: "▥", roles: ["manager", "cashier"] },
+  { href: "/dashboard/reviews", label: "نظر مشتریان", icon: "☆", roles: ["manager"] },
   { href: "/dashboard/station", label: "ایستگاه آماده‌سازی", icon: "♨", roles: ["station"] },
   { href: "/dashboard/settings", label: "ظاهر و ساعات کاری", icon: "✳", roles: ["manager", "cashier"] },
   { href: "/dashboard/staff", label: "کارکنان", icon: "♧", roles: ["manager"] },
