@@ -249,7 +249,10 @@ begin
   ) active_orders on true
   left join lateral (
     select
-      coalesce(bool_or(tr.ends_at > now()), false) as has_active,
+      coalesce(bool_or(
+        tr.ends_at > now()
+        and (tr.arrived_at is not null or tr.starts_at + interval '15 minutes' > now())
+      ), false) as has_active,
       coalesce(bool_or(tr.ends_at > now() and tr.arrived_at is not null), false) as has_arrived
     from public.table_reservations tr
     where tr.restaurant_id = t.restaurant_id
