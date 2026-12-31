@@ -105,6 +105,7 @@ insert into public.member_permission_overrides (
   restaurant_id, user_id, permission_key, allowed, updated_by
 )
 values
+('82000000-0000-4000-8000-000000000001','81000000-0000-4000-8000-000000000002','menu.view',false,'81000000-0000-4000-8000-000000000001'),
 ('82000000-0000-4000-8000-000000000001','81000000-0000-4000-8000-000000000002','orders.view',false,'81000000-0000-4000-8000-000000000001'),
 ('82000000-0000-4000-8000-000000000001','81000000-0000-4000-8000-000000000002','inventory.view',false,'81000000-0000-4000-8000-000000000001');
 
@@ -155,9 +156,11 @@ select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000002'
 select set_config('request.jwt.claim.role','authenticated',true);
 
 select ok(
-  public.get_restaurant_dashboard_metrics() -> 'active_orders_count' = 'null'::jsonb
+  public.get_restaurant_dashboard_metrics() -> 'categories_count' = 'null'::jsonb
+  and public.get_restaurant_dashboard_metrics() -> 'items_count' = 'null'::jsonb
+  and public.get_restaurant_dashboard_metrics() -> 'active_orders_count' = 'null'::jsonb
   and public.get_restaurant_dashboard_metrics() -> 'low_stock_count' = 'null'::jsonb
-  and public.get_restaurant_dashboard_metrics() ->> 'categories_count' = '1',
+  and public.get_restaurant_dashboard_metrics() ->> 'active_tables_count' = '1',
   'Permission overrides hide restricted counters while preserving permitted metrics'
 );
 
