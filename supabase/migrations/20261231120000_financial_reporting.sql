@@ -334,14 +334,14 @@ begin
             where sp.paid_at >= (days.day at time zone 'Asia/Tehran')
               and sp.paid_at < ((days.day + interval '1 day') at time zone 'Asia/Tehran')
               and sp.status in ('verified', 'refund_approved', 'refunded')
-          ), 0)::bigint as gross_toman,
+          ), 0) as gross_toman,
           coalesce((
             select sum(rr.amount_toman)
             from public.subscription_refund_requests rr
             where rr.status = 'completed'
               and rr.completed_at >= (days.day at time zone 'Asia/Tehran')
               and rr.completed_at < ((days.day + interval '1 day') at time zone 'Asia/Tehran')
-          ), 0)::bigint as refunds_toman
+          ), 0) as refunds_toman
         from generate_series(
           ((p_from at time zone 'Asia/Tehran')::date)::timestamp,
           (((p_to - interval '1 microsecond') at time zone 'Asia/Tehran')::date)::timestamp,
@@ -365,7 +365,7 @@ begin
           sp.duration_months,
           max(sp.plan_title_snapshot) as title,
           count(*)::bigint as payment_count,
-          sum(sp.payable_amount_toman)::bigint as gross_toman
+          sum(sp.payable_amount_toman) as gross_toman
         from public.subscription_payments sp
         where sp.paid_at >= p_from
           and sp.paid_at < p_to

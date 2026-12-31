@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(25);
 
 select has_table('public', 'subscription_payment_status_events', 'payment status event ledger exists');
 select ok(
@@ -257,7 +257,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $select public.foodly_owner_financial_report(now(), now() - interval '1 day')$,
+  $q$select public.foodly_owner_financial_report(now(), now() - interval '1 day')$q$,
   '22023',
   'invalid_financial_report_range',
   'Invalid financial report date ranges are rejected'
