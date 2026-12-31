@@ -189,12 +189,19 @@ begin
     raise exception 'subscription_inactive' using errcode = '42501';
   end if;
 
+  update public.table_reservations tr
+  set status = 'expired', updated_at = now()
+  where tr.restaurant_id = v_restaurant_id
+    and tr.table_id = v_table_id
+    and tr.status = 'active'
+    and tr.arrived_at is null
+    and tr.starts_at + interval '15 minutes' < now();
+
   if exists (
     select 1 from public.table_reservations tr
     where tr.restaurant_id = v_restaurant_id
       and tr.table_id = v_table_id
       and tr.status = 'active'
-      and tr.starts_at <= now()
       and tr.ends_at > now()
       and tr.arrived_at is null
   ) then
