@@ -171,9 +171,14 @@ export function OrderHistory() {
       const previousIds = Array.isArray(previousHistory)
         ? previousHistory.filter((id): id is string => typeof id === "string" && orderIdPattern.test(id))
         : [];
-      const nextIds = [...new Set([...previousIds, ...saved.map((order) => order.order_id)])].slice(-50);
+      const mergedOrders = [...saved, ...orders.filter((existing) =>
+        !saved.some((recovered) => recovered.order_id === existing.order_id)
+      )]
+        .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
+        .slice(0, 50);
+      const nextIds = [...new Set([...previousIds, ...mergedOrders.map((order) => order.order_id)])].slice(-50);
       window.localStorage.setItem(orderHistoryStorageKey, JSON.stringify(nextIds));
-      setOrders(saved);
+      setOrders(mergedOrders);
       setChallengeId("");
       setCode("");
       setNotice(saved.length
