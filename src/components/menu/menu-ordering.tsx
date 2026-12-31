@@ -219,11 +219,15 @@ export function MenuOrdering({
   }
 
   function changeQuantity(lineId: string, delta: number) {
-    setCart((current) => current
-      .map((line) => line.lineId === lineId
-        ? { ...line, quantity: line.quantity + delta }
-        : line)
-      .filter((line) => line.quantity > 0));
+    setCart((current) => {
+      const target = current.find((line) => line.lineId === lineId);
+      if (!target || (delta > 0 && target.quantity >= 50)) return current;
+      return current
+        .map((line) => line.lineId === lineId
+          ? { ...line, quantity: line.quantity + delta }
+          : line)
+        .filter((line) => line.quantity > 0);
+    });
   }
 
   function changeItemQuantity(itemId: string, delta: number) {
