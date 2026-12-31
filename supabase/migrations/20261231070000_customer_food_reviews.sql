@@ -249,6 +249,7 @@ begin
   if p_order_id is null or p_review_id is null
     or p_customer_access_token is null
     or p_customer_access_token !~ '^[a-f0-9]{64}$'
+    or p_reason is null
     or p_reason not in ('inappropriate', 'spam', 'false_information', 'other')
     or char_length(coalesce(p_details, '')) > 500 then
     raise exception 'invalid_customer_review_report' using errcode = '22023';
