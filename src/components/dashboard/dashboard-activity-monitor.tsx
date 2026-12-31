@@ -67,6 +67,7 @@ export function DashboardActivityMonitor({
     tableReleased: true,
     sound: true,
   });
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const [lastAlert, setLastAlert] = useState("");
 
@@ -77,18 +78,19 @@ export function DashboardActivityMonitor({
     const timer = window.setTimeout(() => {
       setPreferences(readPreferences(storageKey));
       setPermission("Notification" in window ? window.Notification.permission : "unsupported");
+      setPreferencesLoaded(true);
     }, 0);
     return () => window.clearTimeout(timer);
   }, [storageKey]);
 
   useEffect(() => {
-    if (isStation) return;
+    if (!preferencesLoaded || isStation) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(preferences));
     } catch {
       // Defaults remain active for this page session.
     }
-  }, [preferences, isStation, storageKey]);
+  }, [preferences, preferencesLoaded, isStation, storageKey]);
 
   useEffect(() => {
     let active = true;
@@ -212,6 +214,10 @@ export function DashboardActivityMonitor({
             <label className="flex items-center gap-2 text-[10px] font-semibold text-[#68747b]">
               <input type="checkbox" checked={preferences.allReady} onChange={(event) => updatePreference("allReady", event.target.checked)} />
               آماده‌شدن همه اقلام
+            </label>
+            <label className="flex items-center gap-2 text-[10px] font-semibold text-[#68747b]">
+              <input type="checkbox" checked={preferences.tableReleased} onChange={(event) => updatePreference("tableReleased", event.target.checked)} />
+              آزادشدن میز
             </label>
             <label className="flex items-center gap-2 text-[10px] font-semibold text-[#68747b]">
               <input type="checkbox" checked={preferences.sound} onChange={(event) => updatePreference("sound", event.target.checked)} />
