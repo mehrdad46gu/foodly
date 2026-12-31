@@ -51,10 +51,10 @@ export default async function OwnerRestaurantsPage() {
       ];
 
   const subscriptionByOwner = new Map<string, SubscriptionRecord>(
-    ((subscriptionsResult.data ?? []) as SubscriptionRecord[]).map((row) => [row.owner_user_id, row]),
+    ((subscriptionsResult.data ?? []) as SubscriptionRecord[]).map((row) => [row.owner_user_id, row] as const),
   );
   const profileByOwner = new Map<string, ProfileRecord>(
-    ((profilesResult.data ?? []) as ProfileRecord[]).map((row) => [row.id, row]),
+    ((profilesResult.data ?? []) as ProfileRecord[]).map((row) => [row.id, row] as const),
   );
 
   const rows: RestaurantDirectoryRow[] = ((restaurants ?? []) as RestaurantRecord[]).map((restaurant) => {
