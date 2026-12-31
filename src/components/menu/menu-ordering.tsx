@@ -83,7 +83,7 @@ type Props = {
   accentClass: string;
 };
 
-const toman = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
+const toman = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";\nconst orderHistoryStorageKey = "foodly-orders-index:v1";
 
 function iranianPhone(value: string) {
   const translated = value
@@ -260,6 +260,17 @@ export function MenuOrdering({
       }
       try {
         window.localStorage.setItem("foodly-order:" + result.order.order_id, credentials.accessToken);
+        try {
+          const rawHistory = window.localStorage.getItem(orderHistoryStorageKey);
+          const parsed = rawHistory ? JSON.parse(rawHistory) as unknown : [];
+          const previousIds = Array.isArray(parsed)
+            ? parsed.filter((id): id is string => typeof id === "string" && uuidPattern.test(id))
+            : [];
+          const nextIds = [...new Set([...previousIds, result.order.order_id])].slice(-50);
+          window.localStorage.setItem(orderHistoryStorageKey, JSON.stringify(nextIds));
+        } catch {
+          // The order token is still saved; OTP recovery can rebuild the local index.
+        }
         window.localStorage.removeItem(cartStorageKey(qrToken));
       } catch {
         setError("سفارش ثبت شده است، اما ذخیره کد پیگیری در مرورگر انجام نشد. برای بازیابی دوباره از شماره همراه استفاده کنید.");
