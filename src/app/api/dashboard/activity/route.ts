@@ -9,6 +9,8 @@ type OrderItemSnapshot = {
   preparation_status: "waiting" | "preparing" | "ready";
 };
 
+type TableSnapshot = { table_id: string; occupancy_status: string; release_at: string | null };
+
 type OrderSnapshot = {
   order_id: string;
   order_number: number;
