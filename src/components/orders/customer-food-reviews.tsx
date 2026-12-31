@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 type OrderedFood = {
   id: string;
@@ -68,7 +68,7 @@ export function CustomerFoodReviews({
     return [...unique.values()];
   }, [items]);
 
-  async function refresh(accessToken: string) {
+  const refresh = useCallback(async (accessToken: string) => {
     const response = await fetch("/api/orders/reviews", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -83,7 +83,7 @@ export function CustomerFoodReviews({
       own_reviews: Array.isArray(result.reviews.own_reviews) ? result.reviews.own_reviews : [],
       public_reviews: Array.isArray(result.reviews.public_reviews) ? result.reviews.public_reviews : [],
     });
-  }
+  }, [orderId]);
 
   useEffect(() => {
     let active = true;
@@ -113,7 +113,7 @@ export function CustomerFoodReviews({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [orderId]);
+  }, [orderId, refresh]);
 
   function draftFor(menuItemId: string, ownReview?: Review): Draft {
     return drafts[menuItemId] ?? {
@@ -277,7 +277,7 @@ export function CustomerFoodReviews({
                 </div>
               ) : null}
 
-              {(canWrite || ownReview?.can_edit || drafts[food.menu_item_id]) && (
+              {(canWrite || Boolean(drafts[food.menu_item_id])) && (
                 <form onSubmit={(event) => void saveReview(event, food.menu_item_id, ownReview)} className="mt-4 space-y-3">
                   <p className="text-xs font-bold text-[#59666d]">{ownReview ? "ویرایش نظر" : "ثبت امتیاز و نظر"}</p>
                   <label className="block text-xs font-semibold text-[#68747b]">
