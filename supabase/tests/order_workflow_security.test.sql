@@ -1,6 +1,6 @@
 begin;
 
-select plan(17);
+select plan(36);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -168,6 +168,16 @@ select set_config(
   (select id::text from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
   true
 );
+select set_config(
+  'test.order_item_a',
+  (select id::text from public.order_items where menu_item_id = '65000000-0000-4000-8000-000000000001' limit 1),
+  true
+);
+select set_config(
+  'test.order_item_b',
+  (select id::text from public.order_items where menu_item_id = '65000000-0000-4000-8000-000000000002' limit 1),
+  true
+);
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
@@ -268,6 +278,242 @@ select is(
   ) ->> 'status'),
   'delivered',
   'Customer tracking token can retrieve only its order status'
+);
+
+select ok(
+  has_function_privilege('anon', 'public.get_order_chat(uuid,text)', 'EXECUTE')
+  and has_function_privilege('anon', 'public.send_order_chat_message(uuid,text,uuid,uuid,text)', 'EXECUTE'),
+  'Customer chat RPCs are callable without an account'
+);
+
+select ok(
+  not has_table_privilege('anon', 'public.order_messages', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.order_messages', 'SELECT')
+  and not has_table_privilege('anon', 'public.order_messages', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.order_messages', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.order_messages', 'UPDATE'),
+  'Order messages cannot be read or changed directly through the Data API'
+);
+
+select set_config(
+  'test.general_message_id',
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      repeat('e',64),
+      null,
+      '81000000-0000-4000-8000-000000000001',
+      'سلام، وضعیت سفارش من چیست؟'
+    ) ->> 'id'
+  ),
+  true
+);
+
+select is(
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      repeat('e',64),
+      null,
+      '81000000-0000-4000-8000-000000000001',
+      'سلام، وضعیت سفارش من چیست؟'
+    ) ->> 'sender_role'
+  ),
+  'customer',
+  'Customer can send a general message to the cashier'
+);
+
+select set_config(
+  'test.item_message_id',
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      repeat('e',64),
+      current_setting('test.order_item_a')::uuid,
+      '81000000-0000-4000-8000-000000000002',
+      'لطفاً این غذا را بدون سس آماده کنید.'
+    ) ->> 'id'
+  ),
+  true
+);
+
+select is(
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      repeat('e',64),
+      current_setting('test.order_item_a')::uuid,
+      '81000000-0000-4000-8000-000000000002',
+      'لطفاً این غذا را بدون سس آماده کنید.'
+    ) ->> 'id'
+  ),
+  current_setting('test.item_message_id'),
+  'Retrying a message with the same client UUID does not create a duplicate'
+);
+
+select is(
+  (
+    public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64))
+      -> 'general' -> 0 ->> 'id'
+  ),
+  current_setting('test.general_message_id'),
+  'Customer can read the private cashier conversation for the same order'
+);
+
+select is(
+  (
+    select thread -> 'messages' -> 0 ->> 'id'
+    from jsonb_array_elements(
+      public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64)) -> 'items'
+    ) as thread
+    where thread ->> 'order_item_id' = current_setting('test.order_item_a')
+  ),
+  current_setting('test.item_message_id'),
+  'Customer can read the separate conversation for the selected food'
+);
+
+select is(
+  jsonb_array_length(
+    public.get_order_chat(current_setting('test.order_id')::uuid, null) -> 'items'
+  ),
+  2,
+  'Manager can see all food-specific conversations for the order'
+);
+
+select is(
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      null,
+      null,
+      '81000000-0000-4000-8000-000000000003',
+      'صندوق پیام شما را دریافت کرد.'
+    ) ->> 'sender_role'
+  ),
+  'manager',
+  'Manager can reply in the general cashier conversation'
+);
+
+select is(
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      null,
+      current_setting('test.order_item_b')::uuid,
+      '81000000-0000-4000-8000-000000000004',
+      'آشپزخانه پیام مربوط به این غذا را دریافت کرد.'
+    ) ->> 'sender_role'
+  ),
+  'manager',
+  'Manager can reply in a food-specific cook conversation'
+);
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000002"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000002',true);
+
+select is(
+  jsonb_array_length(
+    public.get_order_chat(current_setting('test.order_id')::uuid, null) -> 'general'
+  ),
+  0,
+  'Station worker cannot read the general cashier conversation'
+);
+
+select is(
+  (
+    public.get_order_chat(current_setting('test.order_id')::uuid, null)
+      -> 'items' -> 0 ->> 'order_item_id'
+  ),
+  current_setting('test.order_item_a'),
+  'Station A sees only its own food conversation'
+);
+
+select is(
+  (
+    public.send_order_chat_message(
+      current_setting('test.order_id')::uuid,
+      null,
+      current_setting('test.order_item_a')::uuid,
+      '81000000-0000-4000-8000-000000000005',
+      'آماده‌سازی این غذا شروع شد.'
+    ) ->> 'sender_role'
+  ),
+  'station',
+  'Station A can reply in its own food conversation'
+);
+
+select throws_ok(
+  format(
+    'select public.send_order_chat_message(%L::uuid, null, %L::uuid, %L::uuid, %L)',
+    current_setting('test.order_id'),
+    current_setting('test.order_item_b'),
+    '81000000-0000-4000-8000-000000000006',
+    'پیام ایستگاه الف'
+  ),
+  '42501',
+  'order_chat_access_denied',
+  'Station A cannot send messages in Station B food conversation'
+);
+
+select throws_ok(
+  format(
+    'select public.send_order_chat_message(%L::uuid, null, null, %L::uuid, %L)',
+    current_setting('test.order_id'),
+    '81000000-0000-4000-8000-000000000007',
+    'پیام به صندوق'
+  ),
+  '42501',
+  'order_chat_access_denied',
+  'Station A cannot send messages in the cashier conversation'
+);
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000003","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000003"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000003',true);
+
+select is(
+  (
+    public.get_order_chat(current_setting('test.order_id')::uuid, null)
+      -> 'items' -> 0 ->> 'order_item_id'
+  ),
+  current_setting('test.order_item_b'),
+  'Station B sees only its own food conversation'
+);
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
+
+reset role;
+
+update public.orders
+set delivered_at = now() - interval '25 hours'
+where id = current_setting('test.order_id')::uuid;
+
+select is(
+  (public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64)) ->> 'can_send'),
+  'false',
+  'Chat becomes read-only 24 hours after delivery'
+);
+
+select is(
+  (
+    public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64))
+      -> 'general' -> 0 ->> 'id'
+  ),
+  current_setting('test.general_message_id'),
+  'Existing chat history remains available after the send window closes'
+);
+
+select throws_ok(
+  format(
+    'select public.send_order_chat_message(%L::uuid, %L, null, %L::uuid, %L)',
+    current_setting('test.order_id'),
+    repeat('e',64),
+    '81000000-0000-4000-8000-000000000008',
+    'پیام پس از پایان مهلت'
+  ),
+  '55000',
+  'order_chat_closed',
+  'Customer cannot send a new message after the 24-hour delivery window'
 );
 
 reset role;
