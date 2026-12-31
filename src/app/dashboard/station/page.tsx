@@ -1,6 +1,7 @@
 import { getCurrentUserContext } from "@/lib/auth/context";
 import { redirect } from "next/navigation";
 import { updateStationItemAction } from "./actions";
+import { OrderChat } from "@/components/orders/order-chat";
 
 export const dynamic = "force-dynamic";
 
@@ -47,12 +48,13 @@ export default async function StationPage({ searchParams }: {
             <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-black">{item.item_name} <span className="text-[#8b9499]">× {item.quantity.toLocaleString("fa-IR")}</span></p><span className="text-[10px] text-[#899197]">{stateLabel[item.preparation_status]}</span></div>
             {item.customer_note && <p className="mt-2 rounded-lg bg-[#fff8f1] p-3 text-xs leading-6 text-[#9b613d]">یادداشت مشتری: {item.customer_note}</p>}
             {item.preparation_status !== "ready" && <form action={updateStationItemAction} className="mt-3"><input type="hidden" name="itemId" value={item.id} /><input type="hidden" name="status" value={item.preparation_status === "waiting" ? "preparing" : "ready"} /><button className="min-h-10 w-full rounded-lg bg-[#f0783c] px-4 text-xs font-black text-white">{item.preparation_status === "waiting" ? "شروع آماده‌سازی" : "ثبت آماده‌شدن غذا"}</button></form>}
+            <OrderChat orderId={order.order_id} mode="station" viewerRole="station" focusItemId={item.id} />
           </div>)}
         </div>
       </article>)}
     </div>
     {!!history.length && <section className="space-y-3 pt-4"><div><h2 className="text-lg font-black">تاریخچهٔ ۹۰ روز اخیر</h2><p className="mt-1 text-[10px] text-[#8b9499]">فقط سفارش‌هایی که اقلامی از ایستگاه شما داشته‌اند.</p></div>
-      {history.map((order) => <article key={order.order_id} className="rounded-xl border border-[#ebe5dc] bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold">سفارش #{order.order_number.toLocaleString("fa-IR")} · میز {order.table_label}</p><span className="text-[10px] text-[#7d967f]">تحویل‌شده</span></div><div className="mt-2 space-y-1">{order.items.map((item) => <p key={item.id} className="text-[10px] text-[#899197]">{item.item_name} × {item.quantity.toLocaleString("fa-IR")}</p>)}</div></article>)}
+      {history.map((order) => <article key={order.order_id} className="rounded-xl border border-[#ebe5dc] bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold">سفارش #{order.order_number.toLocaleString("fa-IR")} · میز {order.table_label}</p><span className="text-[10px] text-[#7d967f]">تحویل‌شده</span></div><div className="mt-2 space-y-3">{order.items.map((item) => <div key={item.id} className="border-t border-[#f0ebe4] pt-3"><p className="text-[10px] text-[#899197]">{item.item_name} × {item.quantity.toLocaleString("fa-IR")}</p><OrderChat orderId={order.order_id} mode="station" viewerRole="station" focusItemId={item.id} /></div>)}</div></article>)}
     </section>}
   </div>;
 }
