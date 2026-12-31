@@ -28,6 +28,6 @@ export async function respondToFoodReviewAction(formData: FormData) {
   }
 
   revalidatePath("/dashboard/reviews");
-  revalidatePath("/");
+  revalidatePath("/menu/" + context.restaurant.slug);
   redirect("/dashboard/reviews?success=responded");
 }
