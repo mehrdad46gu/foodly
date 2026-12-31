@@ -10,7 +10,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "node_modules/**",\n    "supabase/functions/**",
+    "node_modules/**",
+    "supabase/functions/**",
   ]),
 ]);
 
