@@ -52,7 +52,7 @@ create table public.foodly_announcement_audit (
   id uuid primary key default gen_random_uuid(),
   announcement_id uuid not null
     references public.foodly_announcements(id) on delete restrict,
-  actor_user_id uuid references auth.users(id) on delete set null,
+  actor_user_id uuid references auth.users(id) on delete restrict,
   event_type text not null
     check (event_type in ('created', 'updated', 'scheduled', 'unscheduled', 'published', 'cancelled', 'failed')),
   from_status text
