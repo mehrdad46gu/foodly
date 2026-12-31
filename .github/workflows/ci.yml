@@ -55,6 +55,9 @@ jobs:
         with:
           version: ^2
 
+      - name: Stop stale local Supabase services
+        run: supabase stop --no-backup || true
+
       - name: Start local Supabase services
         run: supabase start --exclude studio,edge-runtime,storage-api,imgproxy,logflare,vector,realtime,supavisor
 
@@ -63,3 +66,7 @@ jobs:
 
       - name: Run PostgreSQL security tests
         run: supabase test db --local
+
+      - name: Stop local Supabase services
+        if: always()
+        run: supabase stop --no-backup || true

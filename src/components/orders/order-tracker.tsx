@@ -93,7 +93,7 @@ export function OrderTracker({ orderId }: { orderId: string }) {
 
   return <main className="min-h-screen bg-[#f7f5f0] px-4 py-8 text-[#202a32] sm:py-12">
     <div className="mx-auto max-w-2xl">
-      <header className="mb-6 flex items-center justify-between"><Link href="/" className="text-xl font-black">foodly<span className="text-[#f0783c]">.</span></Link><span className="rounded-full bg-white px-3 py-2 text-[10px] font-bold text-[#7c858b]">پیگیری سفارش</span></header>
+      <header className="mb-6 flex items-center justify-between gap-3"><Link href="/" className="text-xl font-black">foodly<span className="text-[#f0783c]">.</span></Link><div className="flex items-center gap-3"><Link href="/order/history" className="text-[10px] font-bold text-[#bd6338]">تاریخچه سفارش‌ها</Link><span className="rounded-full bg-white px-3 py-2 text-[10px] font-bold text-[#7c858b]">پیگیری سفارش</span></div></header>
       <section className="overflow-hidden rounded-[1.7rem] border border-[#ebe5dc] bg-white shadow-[0_20px_60px_rgba(70,50,35,0.06)]">
         <div className="bg-[#202a32] p-6 text-white sm:p-8">
           <p className="text-[10px] font-bold text-[#ffb58f]">رسید دیجیتال Foodly</p>
@@ -102,7 +102,7 @@ export function OrderTracker({ orderId }: { orderId: string }) {
         </div>
         <div className="space-y-5 p-5 sm:p-8">
           {loading && <p className="rounded-xl bg-[#fbf7f1] p-4 text-sm text-[#7b858b]">در حال دریافت وضعیت سفارش...</p>}
-          {error && <p role="alert" className="rounded-xl bg-[#fff0e9] p-4 text-xs leading-7 text-[#a64c2a]">{error}</p>}
+          {error && <div><p role="alert" className="rounded-xl bg-[#fff0e9] p-4 text-xs leading-7 text-[#a64c2a]">{error}</p><Link href="/order/history" className="mt-3 inline-flex text-xs font-bold text-[#bd6338]">بازیابی تاریخچه با کد پیامکی</Link></div>}
           {order && <>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-xl bg-[#fbf7f1] p-4"><p className="text-[10px] text-[#90999e]">نام مشتری</p><p className="mt-2 font-bold">{order.customer_name}</p></div>

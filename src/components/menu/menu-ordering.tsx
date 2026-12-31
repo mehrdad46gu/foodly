@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Category = { id: string; name: string; icon_key: string; sort_order: number };
@@ -15,7 +15,78 @@ type MenuItem = {
   sort_order: number;
   sales_count: number;
 };
-type CartLine = { itemId: string; quantity: number; note: string };
+type CartLine = { lineId: string; itemId: string; quantity: number; note: string };
+type OrderAttempt = { idempotencyKey: string; accessToken: string };
+type PersistedCart = {
+  version: 2;
+  savedAt: number;
+  cart: CartLine[];
+  attempt: OrderAttempt | null;
+};
+
+const cartStorageKey = (qrToken: string) => "foodly-cart-v1:" + qrToken;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const accessTokenPattern = /^[a-f0-9]{64}$/i;
+
+function readPersistedCart(raw: string | null): PersistedCart | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as {
+      version?: unknown;
+      savedAt?: unknown;
+      cart?: unknown;
+      attempt?: unknown;
+    };
+    if (
+      (value.version !== 1 && value.version !== 2) ||
+      typeof value.savedAt !== "number" ||
+      !Number.isFinite(value.savedAt) ||
+      Date.now() - value.savedAt > 7 * 24 * 60 * 60 * 1000 ||
+      !Array.isArray(value.cart) ||
+      value.cart.length > 30
+    ) return null;
+
+    const cart: CartLine[] = [];
+    value.cart.forEach((line, index) => {
+      if (!line || typeof line !== "object") return;
+      const candidate = line as Record<string, unknown>;
+      if (
+        typeof candidate.itemId !== "string" ||
+        !uuidPattern.test(candidate.itemId) ||
+        !Number.isInteger(candidate.quantity) ||
+        Number(candidate.quantity) < 1 ||
+        Number(candidate.quantity) > 50 ||
+        typeof candidate.note !== "string" ||
+        candidate.note.length > 300
+      ) return;
+
+      cart.push({
+        lineId: typeof candidate.lineId === "string" && candidate.lineId.length <= 100
+          ? candidate.lineId
+          : "legacy-" + candidate.itemId + "-" + index,
+        itemId: candidate.itemId,
+        quantity: Number(candidate.quantity),
+        note: candidate.note,
+      });
+    });
+
+    const rawAttempt = value.attempt as Partial<OrderAttempt> | null;
+    const attempt = rawAttempt &&
+      typeof rawAttempt.idempotencyKey === "string" &&
+      uuidPattern.test(rawAttempt.idempotencyKey) &&
+      typeof rawAttempt.accessToken === "string" &&
+      accessTokenPattern.test(rawAttempt.accessToken)
+      ? {
+          idempotencyKey: rawAttempt.idempotencyKey,
+          accessToken: rawAttempt.accessToken,
+        }
+      : null;
+
+    return { version: 2, savedAt: value.savedAt, cart, attempt };
+  } catch {
+    return null;
+  }
+}
 
 type Props = {
   qrToken: string;
@@ -32,6 +103,7 @@ type Props = {
 };
 
 const toman = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
+const orderHistoryStorageKey = "foodly-orders-index:v1";
 
 function iranianPhone(value: string) {
   const translated = value
@@ -74,7 +146,61 @@ export function MenuOrdering({
   const [orderNote, setOrderNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState<{ idempotencyKey: string; accessToken: string } | null>(null);
+  const [attempt, setAttempt] = useState<OrderAttempt | null>(null);
+  const [cartReady, setCartReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (!active) return;
+      try {
+        const storageKey = cartStorageKey(qrToken);
+        const raw = window.localStorage.getItem(storageKey);
+        const saved = readPersistedCart(raw);
+        if (!saved) {
+          window.localStorage.removeItem(storageKey);
+          setCart([]);
+          setAttempt(null);
+        } else {
+          const availableIds = new Set(items.filter((item) => item.is_available).map((item) => item.id));
+          setCart(saved.cart.filter((line) => availableIds.has(line.itemId)));
+          setAttempt(saved.attempt);
+        }
+      } catch {
+        setCart([]);
+        setAttempt(null);
+        setError("ذخیره‌سازی محلی این مرورگر در دسترس نیست.");
+      }
+      setCartReady(true);
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [qrToken, items]);
+
+  useEffect(() => {
+    if (!cartReady) return;
+    const timer = window.setTimeout(() => {
+      const storageKey = cartStorageKey(qrToken);
+      try {
+        if (cart.length === 0 && attempt === null) {
+          window.localStorage.removeItem(storageKey);
+        } else {
+          const saved: PersistedCart = {
+            version: 2,
+            savedAt: Date.now(),
+            cart,
+            attempt,
+          };
+          window.localStorage.setItem(storageKey, JSON.stringify(saved));
+        }
+      } catch {
+        setError("ذخیره سبد خرید ممکن نشد. فضای ذخیره‌سازی مرورگر را بررسی کنید.");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [cart, attempt, cartReady, qrToken]);
 
   const totalQuantity = useMemo(() => cart.reduce((sum, line) => sum + line.quantity, 0), [cart]);
   const totalPrice = useMemo(() => cart.reduce((sum, line) => {
@@ -84,21 +210,91 @@ export function MenuOrdering({
 
   function add(itemId: string) {
     setCart((current) => {
-      const existing = current.find((line) => line.itemId === itemId);
-      if (!existing) return [...current, { itemId, quantity: 1, note: "" }];
-      if (existing.quantity >= 50) return current;
-      return current.map((line) => line.itemId === itemId ? { ...line, quantity: line.quantity + 1 } : line);
+      const existing = current.find((line) => line.itemId === itemId && line.note.trim() === "");
+      if (existing) {
+        if (existing.quantity >= 50) return current;
+        return current.map((line) =>
+          line.lineId === existing.lineId
+            ? { ...line, quantity: line.quantity + 1 }
+            : line
+        );
+      }
+
+      if (current.length >= 30) return current;
+      return [
+        ...current,
+        { lineId: window.crypto.randomUUID(), itemId, quantity: 1, note: "" },
+      ];
     });
   }
 
-  function changeQuantity(itemId: string, delta: number) {
-    setCart((current) => current
-      .map((line) => line.itemId === itemId ? { ...line, quantity: line.quantity + delta } : line)
-      .filter((line) => line.quantity > 0));
+  function changeQuantity(lineId: string, delta: number) {
+    setCart((current) => {
+      const target = current.find((line) => line.lineId === lineId);
+      if (!target || (delta > 0 && target.quantity >= 50)) return current;
+      return current
+        .map((line) => line.lineId === lineId
+          ? { ...line, quantity: line.quantity + delta }
+          : line)
+        .filter((line) => line.quantity > 0);
+    });
   }
 
-  function changeNote(itemId: string, note: string) {
-    setCart((current) => current.map((line) => line.itemId === itemId ? { ...line, note } : line));
+  function changeItemQuantity(itemId: string, delta: number) {
+    if (delta > 0) {
+      add(itemId);
+      return;
+    }
+
+    setCart((current) => {
+      const target = [...current].reverse().find((line) => line.itemId === itemId);
+      if (!target) return current;
+      if (target.quantity <= 1) {
+        return current.filter((line) => line.lineId !== target.lineId);
+      }
+      return current.map((line) =>
+        line.lineId === target.lineId
+          ? { ...line, quantity: line.quantity - 1 }
+          : line
+      );
+    });
+  }
+
+  function changeNote(lineId: string, note: string) {
+    const normalizedNote = note.trim();
+    const target = cart.find((line) => line.lineId === lineId);
+    const duplicate = target && cart.find((line) =>
+      line.lineId !== lineId &&
+      line.itemId === target.itemId &&
+      line.note.trim() === normalizedNote
+    );
+
+    if (target && duplicate && duplicate.quantity + target.quantity > 50) {
+      setError("برای یک غذا با یک یادداشت، حداکثر تعداد ۵۰ است.");
+      return;
+    }
+
+    setCart((current) => {
+      const currentTarget = current.find((line) => line.lineId === lineId);
+      if (!currentTarget) return current;
+      const currentDuplicate = current.find((line) =>
+        line.lineId !== lineId &&
+        line.itemId === currentTarget.itemId &&
+        line.note.trim() === normalizedNote
+      );
+
+      if (currentDuplicate && currentDuplicate.quantity + currentTarget.quantity <= 50) {
+        return current
+          .filter((line) => line.lineId !== lineId)
+          .map((line) => line.lineId === currentDuplicate.lineId
+            ? { ...line, quantity: line.quantity + currentTarget.quantity, note: normalizedNote }
+            : line);
+      }
+
+      return current.map((line) => line.lineId === lineId
+        ? { ...line, note: normalizedNote }
+        : line);
+    });
   }
 
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
@@ -114,6 +310,10 @@ export function MenuOrdering({
       setError("شماره همراه را به شکل ۰۹۱۲۳۴۵۶۷۸۹ وارد کنید.");
       return;
     }
+    if (!cartReady) {
+      setError("سبد خرید هنوز در حال بازیابی است. دوباره تلاش کنید.");
+      return;
+    }
     if (!cart.length || cart.length > 30) {
       setError("سبد خرید خالی یا بیش از حد بزرگ است.");
       return;
@@ -124,6 +324,18 @@ export function MenuOrdering({
     }
 
     const credentials = attempt ?? { idempotencyKey: window.crypto.randomUUID(), accessToken: randomToken() };
+    try {
+      const saved: PersistedCart = {
+        version: 2,
+        savedAt: Date.now(),
+        cart,
+        attempt: credentials,
+      };
+      window.localStorage.setItem(cartStorageKey(qrToken), JSON.stringify(saved));
+    } catch {
+      setError("برای جلوگیری از ثبت سفارش تکراری، ابتدا باید امکان ذخیره امن سبد در مرورگر فراهم شود.");
+      return;
+    }
     setAttempt(credentials);
     setSubmitting(true);
 
@@ -150,7 +362,25 @@ export function MenuOrdering({
         setError(result.error ?? "ثبت سفارش ممکن نشد. دوباره تلاش کنید.");
         return;
       }
-      window.localStorage.setItem("foodly-order:" + result.order.order_id, credentials.accessToken);
+      try {
+        window.localStorage.setItem("foodly-order:" + result.order.order_id, credentials.accessToken);
+        try {
+          const rawHistory = window.localStorage.getItem(orderHistoryStorageKey);
+          const parsed = rawHistory ? JSON.parse(rawHistory) as unknown : [];
+          const previousIds = Array.isArray(parsed)
+            ? parsed.filter((id): id is string => typeof id === "string" && uuidPattern.test(id))
+            : [];
+          const nextIds = [...new Set([...previousIds, result.order.order_id])].slice(-50);
+          window.localStorage.setItem(orderHistoryStorageKey, JSON.stringify(nextIds));
+        } catch {
+          // The order token is still saved; OTP recovery can rebuild the local index.
+        }
+        window.localStorage.removeItem(cartStorageKey(qrToken));
+      } catch {
+        setError("سفارش ثبت شده است، اما ذخیره کد پیگیری در مرورگر انجام نشد. برای بازیابی دوباره از شماره همراه استفاده کنید.");
+        return;
+      }
+      setCart([]);
       setAttempt(null);
       router.push("/order/" + result.order.order_id);
     } catch {
@@ -176,7 +406,10 @@ export function MenuOrdering({
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {grouped.map((item) => {
-              const line = cart.find((entry) => entry.itemId === item.id);
+              const itemQuantity = cart.reduce(
+                (sum, entry) => sum + (entry.itemId === item.id ? entry.quantity : 0),
+                0
+              );
               return <article key={item.id} className={"overflow-hidden rounded-2xl border transition " + cardClass + (!item.is_available ? " opacity-70" : " hover:-translate-y-0.5 hover:shadow-lg")}>
                 {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-40 w-full object-cover sm:h-44" /> : <div className={"grid h-32 place-items-center text-3xl " + (dark ? "bg-white/5 text-white/20" : "bg-[#f5eee5] text-[#d3a17e]")}>✳</div>}
                 <div className="p-4">
@@ -185,8 +418,8 @@ export function MenuOrdering({
                   <div className="mt-4 flex items-center justify-between border-t border-current/10 pt-3">
                     <strong className={"text-xs " + accentClass}>{toman(Number(item.price_toman))}</strong>
                     {orderingEnabled && isOpen && item.is_available ? (
-                      line ? <div className="flex items-center gap-3"><button type="button" aria-label="کم کردن تعداد" onClick={() => changeQuantity(item.id, -1)} className="grid size-8 place-items-center rounded-lg border border-current/15 font-black">−</button><span className="min-w-4 text-center text-xs font-black">{line.quantity}</span><button type="button" aria-label="افزودن تعداد" onClick={() => add(item.id)} className="grid size-8 place-items-center rounded-lg bg-[#f0783c] font-black text-white">+</button></div>
-                      : <button type="button" onClick={() => add(item.id)} className="min-h-9 rounded-xl bg-[#f0783c] px-4 text-[11px] font-black text-white transition hover:bg-[#df6b34]">افزودن به سبد</button>
+                      itemQuantity > 0 ? <div className="flex items-center gap-3"><button type="button" aria-label="کم کردن تعداد" onClick={() => changeItemQuantity(item.id, -1)} className="grid size-8 place-items-center rounded-lg border border-current/15 font-black">−</button><span className="min-w-4 text-center text-xs font-black">{itemQuantity}</span><button type="button" aria-label="افزودن تعداد" disabled={!cartReady} onClick={() => add(item.id)} className="grid size-8 place-items-center rounded-lg bg-[#f0783c] font-black text-white">+</button></div>
+                      : <button type="button" disabled={!cartReady} onClick={() => add(item.id)} className="min-h-9 rounded-xl bg-[#f0783c] px-4 text-[11px] font-black text-white transition hover:bg-[#df6b34]">افزودن به سبد</button>
                     ) : <span className={"text-[10px] " + mutedClass}>{!item.is_available ? "فعلاً قابل سفارش نیست" : !hasTableAccess ? "برای سفارش QR میز را اسکن کنید" : !orderingEnabled ? "ثبت سفارش غیرفعال است" : "خارج از ساعت سفارش"}</span>}
                   </div>
                 </div>
@@ -214,12 +447,12 @@ export function MenuOrdering({
             {cart.map((line) => {
               const item = items.find((entry) => entry.id === line.itemId);
               if (!item) return null;
-              return <div key={line.itemId} className="rounded-xl border border-[#eee8df] p-3">
+              return <div key={line.lineId} className="rounded-xl border border-[#eee8df] p-3">
                 <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-bold">{item.name}</p><p className="mt-1 text-[10px] text-[#8b9499]">{toman(Number(item.price_toman))}</p></div>
-                  <div className="flex shrink-0 items-center gap-2"><button type="button" onClick={() => changeQuantity(line.itemId, -1)} className="grid size-8 place-items-center rounded-lg bg-[#f6f2ec]">−</button><span className="min-w-4 text-center text-xs font-black">{line.quantity}</span><button type="button" onClick={() => add(line.itemId)} className="grid size-8 place-items-center rounded-lg bg-[#fff0e6] text-[#bd5b2e]">+</button></div>
+                  <div className="flex shrink-0 items-center gap-2"><button type="button" onClick={() => changeQuantity(line.lineId, -1)} className="grid size-8 place-items-center rounded-lg bg-[#f6f2ec]">−</button><span className="min-w-4 text-center text-xs font-black">{line.quantity}</span><button type="button" onClick={() => changeQuantity(line.lineId, 1)} className="grid size-8 place-items-center rounded-lg bg-[#fff0e6] text-[#bd5b2e]">+</button></div>
                 </div>
                 <label className="mt-3 block text-[10px] font-bold text-[#68747b]">یادداشت این غذا (اختیاری)</label>
-                <input value={line.note} onChange={(event) => changeNote(line.itemId, event.target.value)} maxLength={300} placeholder="مثلاً بدون پیاز یا با سس جداگانه" className="mt-1 min-h-10 w-full rounded-lg border border-[#eee8df] px-3 text-xs outline-none focus:border-[#f0783c]" />
+                <input value={line.note} onChange={(event) => changeNote(line.lineId, event.target.value)} maxLength={300} placeholder="مثلاً بدون پیاز یا با سس جداگانه" className="mt-1 min-h-10 w-full rounded-lg border border-[#eee8df] px-3 text-xs outline-none focus:border-[#f0783c]" />
               </div>;
             })}
           </div>
@@ -232,7 +465,7 @@ export function MenuOrdering({
           </div>
           <label className="block text-[11px] font-bold text-[#58656d]">توضیح کلی سفارش (اختیاری)<textarea value={orderNote} onChange={(event) => setOrderNote(event.target.value)} maxLength={500} rows={2} className="mt-2 w-full rounded-xl border border-[#e9e3da] p-3 text-sm font-normal outline-none focus:border-[#f0783c]" placeholder="نکته‌ای که لازم است صندوق‌دار بداند" /></label>
           {error && <p role="alert" className="rounded-xl bg-[#fff0e9] p-3 text-xs leading-6 text-[#a64c2a]">{error}</p>}
-          <button disabled={submitting || !cart.length} type="submit" className="min-h-12 w-full rounded-xl bg-[#f0783c] px-5 text-sm font-black text-white transition hover:bg-[#df6b34] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "در حال ثبت سفارش..." : "ثبت سفارش نهایی"}</button>
+          <button disabled={submitting || !cart.length || !cartReady} type="submit" className="min-h-12 w-full rounded-xl bg-[#f0783c] px-5 text-sm font-black text-white transition hover:bg-[#df6b34] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "در حال ثبت سفارش..." : "ثبت سفارش نهایی"}</button>
           <p className="text-center text-[10px] leading-6 text-[#9aa1a4]">پس از ثبت، امکان ویرایش یا لغو سفارش از سمت مشتری وجود ندارد.</p>
         </form>
       </section>
