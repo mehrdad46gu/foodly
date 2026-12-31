@@ -256,6 +256,13 @@ select throws_ok(
   'Payment status history cannot be truncated'
 );
 
+select throws_ok(
+  $select public.foodly_owner_financial_report(now(), now() - interval '1 day')$,
+  '22023',
+  'invalid_financial_report_range',
+  'Invalid financial report date ranges are rejected'
+);
+
 reset role;
 select * from finish();
 rollback;

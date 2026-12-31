@@ -70,8 +70,6 @@ begin
     new.payable_amount_toman,
     case
       when tg_op = 'INSERT' then coalesce(new.created_at, now())
-      when new.status in ('verified', 'refund_approved', 'refunded')
-        then coalesce(new.paid_at, clock_timestamp())
       else clock_timestamp()
     end
   );
