@@ -60,6 +60,9 @@ create trigger customer_food_review_moderation_actions_append_only
   before update or delete on public.customer_food_review_moderation_actions
   for each row execute function private.prevent_customer_review_moderation_action_mutation();
 
+revoke all on function private.prevent_customer_review_moderation_action_mutation()
+  from public, anon, authenticated, service_role;
+
 alter table public.customer_food_review_moderation_actions enable row level security;
 revoke all on public.customer_food_review_moderation_actions
   from public, anon, authenticated;
