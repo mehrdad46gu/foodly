@@ -1,6 +1,6 @@
 begin;
 
-select plan(35);
+select plan(36);
 
 select has_table('public','restaurant_settings','restaurant presentation settings table exists');
 select has_table('public','restaurant_business_hours','weekly opening hours table exists');
@@ -10,6 +10,7 @@ select has_table('public','menu_items','menu items table exists');
 select has_table('public','dining_tables','dining tables table exists');
 select has_table('public','table_qr_codes','table QR identifiers table exists');
 select has_table('public','table_reservations','table reservations table exists');
+select has_column('public','table_reservations','verification_attempts','reservation phone attempts are tracked and capped');
 
 select ok((select relrowsecurity from pg_class where oid='public.restaurant_settings'::regclass),'RLS enabled on restaurant settings');
 select ok((select relrowsecurity from pg_class where oid='public.restaurant_business_hours'::regclass),'RLS enabled on weekly hours');
