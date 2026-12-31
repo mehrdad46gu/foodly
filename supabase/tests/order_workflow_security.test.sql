@@ -1,0 +1,261 @@
+begin;
+
+select plan(16);
+
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  phone, phone_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+)
+values
+(
+  '60000000-0000-4000-8000-000000000001',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'order-manager@foodly.test', 'not-a-real-password-hash',
+  now(), '+989130000001', now(), now(), now(), '{}'::jsonb, '{}'::jsonb
+),
+(
+  '60000000-0000-4000-8000-000000000002',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'station-a@foodly.test', 'not-a-real-password-hash',
+  now(), '+989130000002', now(), now(), now(), '{}'::jsonb, '{}'::jsonb
+),
+(
+  '60000000-0000-4000-8000-000000000003',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'station-b@foodly.test', 'not-a-real-password-hash',
+  now(), '+989130000003', now(), now(), now(), '{}'::jsonb, '{}'::jsonb
+);
+
+insert into public.restaurants (id, owner_user_id, name, slug, status)
+values (
+  '61000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000001',
+  'کافه آزمون سفارش',
+  'order-flow-test',
+  'active'
+);
+
+insert into public.restaurant_members (restaurant_id, user_id, role, status, joined_at)
+values
+(
+  '61000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000001',
+  'manager', 'active', now()
+),
+(
+  '61000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000002',
+  'station', 'active', now()
+),
+(
+  '61000000-0000-4000-8000-000000000001',
+  '60000000-0000-4000-8000-000000000003',
+  'station', 'active', now()
+);
+
+insert into public.subscriptions (owner_user_id, restaurant_id, status, starts_at, expires_at)
+values (
+  '60000000-0000-4000-8000-000000000001',
+  '61000000-0000-4000-8000-000000000001',
+  'active', now() - interval '1 day', now() + interval '30 days'
+);
+
+insert into public.device_sessions (user_id, session_id, device_name, user_agent)
+values
+('60000000-0000-4000-8000-000000000001','62000000-0000-4000-8000-000000000001','manager device','test'),
+('60000000-0000-4000-8000-000000000002','62000000-0000-4000-8000-000000000002','station A device','test'),
+('60000000-0000-4000-8000-000000000003','62000000-0000-4000-8000-000000000003','station B device','test');
+
+insert into public.preparation_stations (id, restaurant_id, name, slug)
+values
+('63000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','آشپزخانه الف','kitchen-a'),
+('63000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000001','آشپزخانه ب','kitchen-b');
+
+update public.restaurant_members
+set station_id = '63000000-0000-4000-8000-000000000001'
+where user_id = '60000000-0000-4000-8000-000000000002';
+
+update public.restaurant_members
+set station_id = '63000000-0000-4000-8000-000000000002'
+where user_id = '60000000-0000-4000-8000-000000000003';
+
+insert into public.restaurant_settings (restaurant_id, ordering_enabled, public_menu_enabled)
+values ('61000000-0000-4000-8000-000000000001', true, true)
+on conflict (restaurant_id) do update
+set ordering_enabled = true, public_menu_enabled = true;
+
+update public.restaurant_business_hours
+set is_closed = false, opens_at = '00:00', closes_at = '23:59'
+where restaurant_id = '61000000-0000-4000-8000-000000000001';
+
+insert into public.menu_categories (id, restaurant_id, name)
+values ('64000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','غذا');
+
+insert into public.menu_items (
+  id, restaurant_id, category_id, station_id, name, price_toman, is_available
+)
+values
+('65000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','64000000-0000-4000-8000-000000000001','63000000-0000-4000-8000-000000000001','ساندویچ آزمون',100000,true),
+('65000000-0000-4000-8000-000000000002','61000000-0000-4000-8000-000000000001','64000000-0000-4000-8000-000000000001','63000000-0000-4000-8000-000000000002','نوشیدنی آزمون',50000,true);
+
+insert into public.dining_tables (id, restaurant_id, label)
+values ('66000000-0000-4000-8000-000000000001','61000000-0000-4000-8000-000000000001','میز آزمون');
+
+insert into public.table_qr_codes (id, restaurant_id, table_id, token)
+values (
+  '67000000-0000-4000-8000-000000000001',
+  '61000000-0000-4000-8000-000000000001',
+  '66000000-0000-4000-8000-000000000001',
+  repeat('d', 48)
+);
+
+select ok(
+  has_function_privilege('anon', 'public.submit_public_order(text,uuid,text,text,text,jsonb,text)', 'EXECUTE'),
+  'Anonymous customers can execute only the public order intake RPC'
+);
+select ok(
+  not has_table_privilege('anon', 'public.orders', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.orders', 'SELECT'),
+  'Order tables are not directly readable by anonymous or authenticated clients'
+);
+
+select is(
+  public.submit_public_order(
+    repeat('d',48),
+    '68000000-0000-4000-8000-000000000001',
+    repeat('e',64),
+    'مشتری آزمون',
+    '+989140000001',
+    jsonb_build_array(
+      jsonb_build_object('menu_item_id','65000000-0000-4000-8000-000000000001','quantity',2,'note','بدون خیار'),
+      jsonb_build_object('menu_item_id','65000000-0000-4000-8000-000000000002','quantity',1,'note','')
+    ),
+    'یادداشت کلی'
+  ) ->> 'status',
+  'registered',
+  'A valid QR customer can register a table order'
+);
+
+select is(
+  (public.submit_public_order(
+    repeat('d',48),
+    '68000000-0000-4000-8000-000000000001',
+    repeat('e',64),
+    'مشتری آزمون',
+    '+989140000001',
+    jsonb_build_array(
+      jsonb_build_object('menu_item_id','65000000-0000-4000-8000-000000000001','quantity',2,'note','بدون خیار'),
+      jsonb_build_object('menu_item_id','65000000-0000-4000-8000-000000000002','quantity',1,'note','')
+    ),
+    'یادداشت کلی'
+  ) ->> 'order_id'),
+  (select id::text from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+  'Repeating an identical idempotency key returns the original order'
+);
+
+select is(
+  (select order_number from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+  1,
+  'Daily restaurant order numbers start at one'
+);
+
+select is(
+  (select total_toman from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+  250000::bigint,
+  'Order total uses server-side menu prices and quantities'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+
+select is(
+  public.confirm_restaurant_order((select id from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001')),
+  true,
+  'Manager can confirm an order'
+);
+
+select ok(
+  (public.list_restaurant_orders(20) -> 0) ? 'customer_phone_e164',
+  'Manager order view contains customer contact information'
+);
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000002","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000002"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000002',true);
+
+select is(
+  jsonb_array_length(public.list_station_orders(20) -> 0 -> 'items'),
+  1,
+  'Station A receives only the food assigned to station A'
+);
+
+select ok(
+  not ((public.list_station_orders(20) -> 0) ? 'customer_name')
+  and not ((public.list_station_orders(20) -> 0) ? 'customer_phone_e164'),
+  'Station order view does not expose customer identity or phone'
+);
+
+select is(
+  private.is_assigned_station(
+    '61000000-0000-4000-8000-000000000001',
+    '63000000-0000-4000-8000-000000000002'
+  ),
+  false,
+  'Station A is not authorized for station B'
+);
+
+select is(
+  public.update_station_order_item(
+    ((public.list_station_orders(20) -> 0 -> 'items' -> 0) ->> 'id')::uuid,
+    'ready'
+  ),
+  true,
+  'Station A can mark its own assigned item ready'
+);
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000003","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000003"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000003',true);
+
+select is(
+  public.update_station_order_item(
+    ((public.list_station_orders(20) -> 0 -> 'items' -> 0) ->> 'id')::uuid,
+    'ready'
+  ),
+  true,
+  'Station B can mark its own assigned item ready'
+);
+
+select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
+select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
+
+select is(
+  public.deliver_restaurant_order((select id from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001')),
+  true,
+  'Cashier/manager can deliver after every station item is ready'
+);
+
+select is(
+  (select status from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+  'delivered',
+  'Delivered order enters the final delivered state'
+);
+
+select is(
+  (select sales_count from public.menu_items where id = '65000000-0000-4000-8000-000000000001'),
+  2::bigint,
+  'Popular-food counter increases only after delivery'
+);
+
+select is(
+  (public.get_customer_order(
+    (select id from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+    repeat('e',64)
+  ) ->> 'status'),
+  'delivered',
+  'Customer tracking token can retrieve only its order status'
+);
+
+reset role;
+select * from finish();
+rollback;
