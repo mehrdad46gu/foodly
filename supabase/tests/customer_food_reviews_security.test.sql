@@ -231,8 +231,9 @@ select is(
 );
 
 select is(
-  (select count(*)::integer from public.customer_food_reviews
-    where order_id = '88000000-0000-4000-8000-000000000001' and deleted_at is null),
+  jsonb_array_length(public.get_customer_order_reviews(
+    '88000000-0000-4000-8000-000000000001', repeat('a',64)
+  ) -> 'own_reviews'),
   1,
   'One customer can create at most one review per food in an order'
 );
@@ -324,7 +325,7 @@ select set_config(
   'test.deletable_review_id',
   (public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000004', repeat('d',64),
-    '86000000-0000-4000-8000-000000000002', 3, 'نظر قابل حذف'
+    '86000000-0000-4000-8000-000000000002', 3::smallint, 'نظر قابل حذف'
   ) ->> 'id'),
   true
 );
@@ -397,7 +398,7 @@ reset role;
 select throws_ok(
   $$select public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000001', repeat('f',64),
-    '86000000-0000-4000-8000-000000000001', 5, 'توکن اشتباه'
+    '86000000-0000-4000-8000-000000000001', 5::smallint, 'توکن اشتباه'
   )$$,
   'P0002',
   'customer_review_order_not_found',
