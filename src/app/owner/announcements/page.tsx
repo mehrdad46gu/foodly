@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { requireFoodlyOwner } from "@/lib/subscriptions/owner";
 import {
   cancelAnnouncementAction,
@@ -95,7 +96,7 @@ function ActionButton({
   tone = "dark",
   formAction,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   tone?: "dark" | "orange" | "outline" | "danger";
   formAction: (formData: FormData) => void | Promise<void>;
 }) {
