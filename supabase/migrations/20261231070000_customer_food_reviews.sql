@@ -643,6 +643,9 @@ grant execute on function public.save_customer_food_review(uuid, text, uuid, sma
   public.get_public_food_reviews(uuid)
 to anon, authenticated;
 
+-- The server-rendered public menu uses the server-only service-role client.
+grant execute on function public.get_public_food_reviews(uuid) to service_role;
+
 grant execute on function public.list_restaurant_food_reviews(integer),
   public.respond_to_customer_food_review(uuid, text)
 to authenticated;
