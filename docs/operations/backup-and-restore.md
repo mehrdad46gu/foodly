@@ -48,27 +48,38 @@ Reference: https://supabase.com/docs/guides/platform/clone-project
 
 ## 3. Encrypted external daily PostgreSQL backup
 
-The workflow at `.github/workflows/supabase-database-backup.yml` is designed for daily execution at 04:17 UTC and manual execution. Scheduled runs are disabled by default and execute only when the repository variable `FOODLY_BACKUP_ENABLED` is set to `true`; manual runs remain available for the first setup test. It exports the application-managed PostgreSQL roles, schema, and data with the Supabase CLI, creates a checksum manifest, packages the files, encrypts the archive client-side with age, uploads the encrypted object to an external S3-compatible bucket, and verifies the remote object size with a HEAD request.
+The workflow at `.github/workflows/supabase-database-backup.yml` is designed for daily execution at 04:17 UTC and manual execution. Scheduled runs are disabled by default and execute only when the repository variable `FOODLY_BACKUP_ENABLED` is set to `true`; manual runs remain available for the first setup test. It exports the application-managed PostgreSQL roles, schema, and data with the Supabase CLI, creates a checksum manifest, packages the files, encrypts the archive client-side with age, uploads the encrypted object to an external S3-compatible bucket, and verifies both the remote object size and its effective Object Lock retention.
 
-**Activation status:** the workflow code and CI tests are merged, but the live backup is not active until a separate private storage bucket, restricted credentials, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. Scheduled execution remains gated by the repository variable `FOODLY_BACKUP_ENABLED`. A green code CI run is not proof that a live backup has been uploaded.
+**Recommended destination: Backblaze B2 Cloud Storage.** It has an S3-compatible API and supports Object Lock with a default bucket-retention rule. The B2 account region is chosen at account creation and cannot later be changed; for this project, select **EU Central (Amsterdam)** before creating the account. Copy the exact endpoint and region shown in the bucket details. The account and any billing configuration should be managed by the project owner/parent or guardian, not by sharing account credentials in chat.
+
+**Activation status:** the workflow code and CI tests are merged, but live backup is not active until a private B2 bucket, its approved Compliance retention period, a restricted application key, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. Scheduled execution remains gated by `FOODLY_BACKUP_ENABLED`. A green code CI run is not proof that a live backup has been uploaded.
 
 ### Required configuration
 
 Use the Supabase Dashboard **Connect** panel and copy the **Session pooler** connection string (Session mode, port 5432). GitHub-hosted runners are IPv4-only; Supabase recommends the shared Session pooler for this case. Percent-encode reserved characters in the database password before using the URI. Do not paste the connection URI into chat or source code.
+
+Create one private B2 bucket dedicated to Foodly backups. Enable Object Lock and configure a **default COMPLIANCE retention period** only after the project owner has decided and reviewed the retention duration. Backblaze states that Object Lock cannot be disabled after it is enabled on a bucket; locked objects cannot be modified or deleted before their retention date. Do not guess the retention period or add a lifecycle deletion rule before the restore and data-retention policy have been reviewed.
+
+Create a standard B2 application key restricted to that bucket and the file-name prefix `foodly/<PROJECT_REF>/database/`. The backup key needs these capabilities:
+
+- `listAllBucketNames`, `listFiles`, `readFiles`, and `writeFiles` for the S3-compatible multipart/list/read/upload path.
+- `readBucketRetentions` and `readFileRetentions` so the workflow can inspect the bucket default and verify each uploaded object.
+
+Do **not** grant `deleteFiles`, `writeBucketRetentions`, `writeFileRetentions`, or `bypassGovernance`. B2 requires `listAllBucketNames` for S3 compatibility when an application key is bucket-restricted; because that permission can list bucket names in the account, keep the B2 account dedicated to Foodly and create no unrelated buckets in it. Configure Object Lock with a separate owner/admin session; the daily backup key can read retention state but cannot change it or delete objects.
 
 Add these repository Actions secrets:
 
 - `SUPABASE_DB_URL`: the Session pooler PostgreSQL connection URI.
 - `SUPABASE_PROJECT_REF`: the existing 20-character project reference.
 - `BACKUP_AGE_RECIPIENT`: the age public recipient, beginning with `age1`.
-- `BACKUP_S3_ENDPOINT`: HTTPS S3-compatible endpoint.
-- `BACKUP_S3_REGION`: provider region (some providers document a value such as `auto`).
-- `BACKUP_S3_BUCKET`: a private bucket dedicated to Foodly backups.
-- `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`: credentials scoped to this bucket and the Foodly backup object prefix, with only the upload and object-read permissions needed for upload verification.
+- `BACKUP_S3_ENDPOINT`: the exact HTTPS S3 endpoint shown in the B2 bucket details.
+- `BACKUP_S3_REGION`: the B2 region code corresponding to that endpoint (do not substitute `auto`).
+- `BACKUP_S3_BUCKET`: the private B2 bucket name.
+- `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`: the restricted B2 application key ID and application key.
 
-The S3 bucket must block public access. Do not reuse broad account-admin credentials. Restrict the key to the Foodly backup object prefix and only the upload/object-read operations needed by the job; do not grant object-delete or bucket-administration permissions. Enable bucket versioning or immutable retention where the provider supports it and the account owner approves it. Do not enable a bucket lifecycle deletion rule until the retention policy has been reviewed and the restore drill has passed.
+The workflow checks that the bucket has a default COMPLIANCE retention rule **before** it creates plaintext database exports. After upload, it checks that the individual object has COMPLIANCE mode and a future retention date. It fails closed if either check is missing or incorrect.
 
-After a successful manual upload, set the repository variable `FOODLY_BACKUP_ENABLED=true` under **Settings → Secrets and variables → Actions → Variables** to activate the daily schedule. Keep this variable unset until all required secrets are present and a real encrypted object has been size-verified.
+After a successful manual upload, set the repository variable `FOODLY_BACKUP_ENABLED=true` under **Settings → Secrets and variables → Actions → Variables** to activate the daily schedule. Keep this variable unset until the first real encrypted object has been uploaded, size-verified, and retention-verified.
 
 ### Encryption key custody
 
@@ -90,7 +101,7 @@ The first command creates the **private recovery identity**. The second prints i
 5. Uploads only the encrypted `.age` file to a unique object key under `foodly/<project-ref>/database/`.
 6. Checks that the remote object's content length matches the local encrypted file. The temporary plaintext dump and archive are deleted when the job exits.
 
-The job does not upload SQL dumps as GitHub artifacts or commit them to this public repository. It does not overwrite prior timestamped object keys and does not delete old backups. Retention and deletion must be configured at the storage provider only after the required retention period is decided.
+The job does not upload SQL dumps as GitHub artifacts or commit them to this public repository. It does not overwrite prior timestamped object keys and does not delete old backups. B2 Object Lock Compliance retention is checked on every run; the job's app key is deliberately unable to delete objects or change bucket/object retention.
 
 ### Coverage limitations and recovery gate
 
