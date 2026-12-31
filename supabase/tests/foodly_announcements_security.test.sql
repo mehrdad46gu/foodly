@@ -329,6 +329,40 @@ select is(
   'A cancelled scheduled notice never creates inbox recipients'
 );
 
+-- Capture IDs while running as service_role. Authenticated managers must not
+-- need direct SELECT access to the recipient table to use their inbox.
+select set_config(
+  'test.own_announcement_recipient',
+  (
+    select recipient.id::text
+    from public.foodly_announcement_recipients recipient
+    join public.foodly_announcements announcement on announcement.id = recipient.announcement_id
+    where recipient.recipient_user_id = 'b1000000-0000-4000-8000-000000000001'
+      and announcement.title = 'اطلاعیه سراسری آزمایش'
+  ),
+  true
+);
+select set_config(
+  'test.other_announcement_recipient',
+  (
+    select recipient.id::text
+    from public.foodly_announcement_recipients recipient
+    join public.foodly_announcements announcement on announcement.id = recipient.announcement_id
+    where recipient.recipient_user_id = 'b1000000-0000-4000-8000-000000000004'
+      and announcement.title = 'اطلاعیه سراسری آزمایش'
+  ),
+  true
+);
+select set_config(
+  'test.announcement_id',
+  (
+    select announcement.id::text
+    from public.foodly_announcements announcement
+    where announcement.title = 'اطلاعیه سراسری آزمایش'
+  ),
+  true
+);
+
 reset role;
 set local role authenticated;
 select set_config(
@@ -353,34 +387,26 @@ select is(
 );
 
 select is(
-  public.mark_my_foodly_announcement_read((
-    select recipient.id
-    from public.foodly_announcement_recipients recipient
-    join public.foodly_announcements announcement on announcement.id = recipient.announcement_id
-    where recipient.recipient_user_id = 'b1000000-0000-4000-8000-000000000001'
-      and announcement.title = 'اطلاعیه سراسری آزمایش'
-  )),
+  public.mark_my_foodly_announcement_read(
+    current_setting('test.own_announcement_recipient')::uuid
+  ),
   true,
   'A manager can mark their own announcement as read'
 );
 
 select ok(
-  (select read_at is not null
-   from public.foodly_announcement_recipients recipient
-   join public.foodly_announcements announcement on announcement.id = recipient.announcement_id
-   where recipient.recipient_user_id = 'b1000000-0000-4000-8000-000000000001'
-     and announcement.title = 'اطلاعیه سراسری آزمایش'),
-  'Read state is persisted for the manager recipient'
+  (
+    select inbox.read_at is not null
+    from public.list_my_foodly_announcements(100) inbox
+    where inbox.announcement_id = current_setting('test.announcement_id')::uuid
+  ),
+  'Read state is persisted and visible through the manager inbox RPC'
 );
 
 select is(
-  public.mark_my_foodly_announcement_read((
-    select recipient.id
-    from public.foodly_announcement_recipients recipient
-    join public.foodly_announcements announcement on announcement.id = recipient.announcement_id
-    where recipient.recipient_user_id = 'b1000000-0000-4000-8000-000000000004'
-      and announcement.title = 'اطلاعیه سراسری آزمایش'
-  )),
+  public.mark_my_foodly_announcement_read(
+    current_setting('test.other_announcement_recipient')::uuid
+  ),
   false,
   'A manager cannot mark another restaurant manager recipient as read'
 );
