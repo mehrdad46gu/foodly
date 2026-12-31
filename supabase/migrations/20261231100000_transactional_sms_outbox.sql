@@ -54,7 +54,7 @@ create table public.sms_outbox (
       and restaurant_id is not null
       and subscription_id is null
       and subscription_reminder_job_id is null
-      and (recipient_phone_e164 is not null or status = 'suppressed')
+      and (recipient_phone_e164 is not null or status in ('suppressed', 'cancelled'))
     )
     or
     (
