@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 const dateTime = (value: string) => new Intl.DateTimeFormat("fa-IR", { timeZone: "Asia/Tehran", dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 const localDate = (value: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date(value));
 const localTime = (value: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
+type TableOccupancyRow = { table_id: string; occupancy_status: string; active_orders_count: number; release_at: string | null; reservation_active: boolean; reservation_arrived: boolean };
 
 export default async function TablesPage({ searchParams }: { searchParams: Promise<{ error?: string; success?: string }> }) {
   const context = await getCurrentUserContext();
@@ -21,7 +22,8 @@ export default async function TablesPage({ searchParams }: { searchParams: Promi
   const successes: Record<string,string> = { created:"میز و QR اختصاصی آن ساخته شد.",updated:"وضعیت میز و QRهای وابسته به‌روزرسانی شد.",reassigned:"QR به میز جدید منتقل شد.",reservation:"رزرو ثبت شد.",cancelled:"رزرو لغو شد.",extended:"زمان پایان رزرو تغییر کرد." };
   const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/,"");
   const qrFor = (id: string) => (qrCodes ?? []).find((q) => q.table_id === id);
-  const occupancyFor = (id: string) => (occupancyRows ?? []).find((row) => row.table_id === id);
+  const occupancy = Array.isArray(occupancyRows) ? occupancyRows as TableOccupancyRow[] : [];
+  const occupancyFor = (id: string) => occupancy.find((row: TableOccupancyRow) => row.table_id === id);
   const occupancyLabels: Record<string, string> = {
     occupied: "اشغال",
     reserved: "رزرو شده",
