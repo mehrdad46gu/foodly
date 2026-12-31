@@ -10,7 +10,10 @@ import {
   validateStagingConfig,
 } from "./check-staging-responsive.mjs";
 
-const validState = Buffer.from(JSON.stringify({ cookies: [], origins: [] })).toString("base64");
+const validState = Buffer.from(JSON.stringify({
+  cookies: [{ name: "foodly-test-session", value: "synthetic-only", domain: "staging.foodly.test", path: "/" }],
+  origins: [],
+})).toString("base64");
 const validEnv = {
   FOODLY_STAGING_BASE_URL: "https://staging.foodly.test",
   FOODLY_STAGING_PUBLIC_MENU_PATH: "/menu/test-cafe",
