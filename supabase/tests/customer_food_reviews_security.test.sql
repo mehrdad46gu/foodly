@@ -266,9 +266,10 @@ select is(
 reset role;
 
 insert into public.customer_food_reviews (
-  restaurant_id, order_id, menu_item_id, menu_item_name,
+  id, restaurant_id, order_id, menu_item_id, menu_item_name,
   customer_display_name, rating, comment, created_at, updated_at
 ) values (
+  '8b000000-0000-4000-8000-000000000001',
   '82000000-0000-4000-8000-000000000001',
   '88000000-0000-4000-8000-000000000002',
   '86000000-0000-4000-8000-000000000001',
@@ -279,26 +280,30 @@ insert into public.customer_food_reviews (
 set local role anon;
 
 select throws_ok(
-  $select public.save_customer_food_review(
+  $test$select public.save_customer_food_review(
     '88000000-0000-4000-8000-000000000002', repeat('b',64),
     '86000000-0000-4000-8000-000000000001', 4, 'ویرایش دیرهنگام'
-  )$,
+  )$test$,
   '55000',
   'customer_review_edit_window_closed',
   'A customer cannot edit a review after 24 hours'
 );
 
 select throws_ok(
-  $select public.delete_customer_food_review(
+  $test$select public.delete_customer_food_review(
     '88000000-0000-4000-8000-000000000002', repeat('b',64),
-    (select id from public.customer_food_reviews where order_id = '88000000-0000-4000-8000-000000000002')
-  )$,
+    '8b000000-0000-4000-8000-000000000001'
+  )$test$,
   '55000',
   'customer_review_edit_window_closed',
   'A customer cannot delete a review after 24 hours'
 );
 
 reset role;
+
+update public.customer_food_reviews
+set deleted_at = now(), updated_at = now()
+where id = '8b000000-0000-4000-8000-000000000001';
 
 select is(
   (select count(*)::integer from public.customer_food_review_reports
