@@ -127,6 +127,16 @@ select set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-00000000
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claim.role','authenticated',true);
 
+-- Diagnostic context for the permission gate; kept visible in CI test output.
+select
+  auth.uid() as debug_user_id,
+  auth.jwt() ->> 'session_id' as debug_session_id,
+  (select rm.restaurant_id from public.restaurant_members rm
+   where rm.user_id = auth.uid() and rm.status = 'active' limit 1) as debug_restaurant_id,
+  private.current_session_is_active() as debug_session_active,
+  private.has_permission('82000000-0000-4000-8000-000000000001', 'dashboard.view')
+    as debug_dashboard_permission;
+
 select is(
   (public.get_restaurant_dashboard_metrics() ->> 'categories_count')::bigint,
   1::bigint,
