@@ -46,8 +46,8 @@ export function decodeStorageState(encoded, label, baseUrl) {
     throw new Error(label + " storage state is not valid base64-encoded JSON.");
   }
 
-  if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
-    throw new Error(label + " storage state must contain cookies and origins arrays.");
+  if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins) || state.cookies.length === 0) {
+    throw new Error(label + " storage state must contain at least one cookie and an origins array.");
   }
 
   const host = new URL(baseUrl).hostname.toLowerCase();
