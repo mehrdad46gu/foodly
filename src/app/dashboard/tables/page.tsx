@@ -49,7 +49,7 @@ export default async function TablesPage({ searchParams }: { searchParams: Promi
     <section className="qr-print-area grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {(tables ?? []).map((table) => {
         const qr = qrFor(table.id);
-        const tableOccupancy = tableOccupancy;
+        const tableOccupancy = occupancyFor(table.id);
         const publicUrl = qr ? origin + "/menu/" + context.restaurant.slug + "/" + qr.token : "";
         const qrImage = publicUrl ? "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=" + encodeURIComponent(publicUrl) : "";
         const tableReservations = (reservations ?? []).filter((r) => r.table_id === table.id);
