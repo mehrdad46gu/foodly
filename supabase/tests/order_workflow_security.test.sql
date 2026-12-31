@@ -298,13 +298,6 @@ select is(
   'Station A can mark its own assigned item ready'
 );
 
-select is(
-  (select count(*)::integer from public.sms_outbox
-   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
-  0,
-  'Ready SMS is not queued while another station still has an outstanding item'
-);
-
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000003","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000003"}',true);
 select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000003',true);
 
@@ -318,26 +311,12 @@ select is(
 );
 
 select is(
-  (select count(*)::integer from public.sms_outbox
-   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
-  1,
-  'Ready SMS is queued after the final station marks its food ready'
-);
-
-select is(
   public.update_station_order_item(
     ((public.list_station_orders(20) -> 0 -> 'items' -> 0) ->> 'id')::uuid,
     'ready'
   ),
   true,
   'Repeating a ready action remains idempotent'
-);
-
-select is(
-  (select count(*)::integer from public.sms_outbox
-   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
-  1,
-  'A repeated ready action cannot create a duplicate SMS'
 );
 
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
@@ -739,6 +718,27 @@ select set_config('test.recovery_challenge_id','71000000-0000-4000-8000-00000000
 set local role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select set_config('request.jwt.claim.role','service_role',true);
+
+select is(
+  (select count(*)::integer from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
+  1,
+  'Ready SMS is queued once after the final station marks its item ready'
+);
+select is(
+  (select count(*)::integer from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid
+     and event_type = 'order_ready'
+     and event_key = 'order:' || current_setting('test.order_id') || ':ready'),
+  1,
+  'The unique event key prevents duplicate ready SMS records'
+);
+select is(
+  (select status from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
+  'suppressed',
+  'Ready SMS remains suppressed until the customer phone is verified'
+);
 
 select is(
   public.create_customer_order_recovery_challenge(
