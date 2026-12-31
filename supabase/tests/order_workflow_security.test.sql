@@ -168,6 +168,16 @@ select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-00000000
 select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claim.role','authenticated',true);
 
+select diag(format(
+  'order-test auth.uid=%s; jwt_session=%s; profile=%s; session_active=%s; manager=%s; approve=%s',
+  coalesce(auth.uid()::text, 'null'),
+  coalesce(auth.jwt() ->> 'session_id', 'null'),
+  coalesce((select p.account_status from public.profiles p where p.id = auth.uid()), 'missing'),
+  private.current_session_is_active()::text,
+  private.is_manager('61000000-0000-4000-8000-000000000001')::text,
+  private.has_permission('61000000-0000-4000-8000-000000000001', 'orders.approve')::text
+));
+
 select is(
   public.confirm_restaurant_order(current_setting('test.order_id')::uuid),
   true,
