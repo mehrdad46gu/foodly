@@ -64,7 +64,12 @@ export function CustomerFoodReviews({
   const foods = useMemo(() => {
     const unique = new Map<string, OrderedFood>();
     for (const item of items) {
-      if (!unique.has(item.menu_item_id)) unique.set(item.menu_item_id, item);
+      const existing = unique.get(item.menu_item_id);
+      if (existing) {
+        existing.quantity += item.quantity;
+      } else {
+        unique.set(item.menu_item_id, { ...item });
+      }
     }
     return [...unique.values()];
   }, [items]);
