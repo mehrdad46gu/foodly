@@ -1,6 +1,6 @@
 begin;
 
-select plan(62);
+select plan(85);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -308,6 +308,15 @@ select is(
   ),
   true,
   'Station B can mark its own assigned item ready'
+);
+
+select is(
+  public.update_station_order_item(
+    ((public.list_station_orders(20) -> 0 -> 'items' -> 0) ->> 'id')::uuid,
+    'ready'
+  ),
+  true,
+  'Repeating a ready action remains idempotent'
 );
 
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
@@ -711,6 +720,27 @@ select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select set_config('request.jwt.claim.role','service_role',true);
 
 select is(
+  (select count(*)::integer from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
+  1,
+  'Ready SMS is queued once after the final station marks its item ready'
+);
+select is(
+  (select count(*)::integer from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid
+     and event_type = 'order_ready'
+     and event_key = 'order:' || current_setting('test.order_id') || ':ready'),
+  1,
+  'The unique event key prevents duplicate ready SMS records'
+);
+select is(
+  (select status from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
+  'suppressed',
+  'Ready SMS remains suppressed until the customer phone is verified'
+);
+
+select is(
   public.create_customer_order_recovery_challenge(
     current_setting('test.recovery_challenge_id')::uuid,
     '+989140000001',
@@ -891,6 +921,203 @@ select is(
   )::text,
   null,
   'A fourth OTP request for the same phone in an hour is rate limited'
+);
+
+select has_table('public', 'sms_outbox', 'Transactional SMS outbox exists');
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.sms_outbox'::regclass),
+  'RLS is enabled on the transactional SMS outbox'
+);
+select ok(
+  not has_table_privilege('anon', 'public.sms_outbox', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.sms_outbox', 'SELECT'),
+  'Customer and restaurant roles cannot read transactional SMS recipients or payloads'
+);
+select ok(
+  not has_function_privilege('anon', 'public.claim_due_sms_outbox_jobs(integer)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.finish_sms_outbox_job(uuid,uuid,boolean,boolean,text,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.claim_due_sms_outbox_jobs(integer)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.finish_sms_outbox_job(uuid,uuid,boolean,boolean,text,text)', 'EXECUTE'),
+  'Only trusted server code can claim and complete SMS outbox jobs'
+);
+select is(
+  (select count(*)::integer from public.sms_outbox
+   where event_type in ('subscription_three_days', 'subscription_one_hour')
+     and recipient_user_id = '60000000-0000-4000-8000-000000000001'),
+  2,
+  'An active subscription creates both scheduled reminder messages'
+);
+select ok(
+  exists (
+    select 1
+    from public.sms_outbox o
+    join public.subscription_reminder_jobs j on j.id = o.subscription_reminder_job_id
+    where o.event_type = 'subscription_three_days'
+      and o.scheduled_for = j.subscription_expires_at - interval '3 days'
+  )
+  and exists (
+    select 1
+    from public.sms_outbox o
+    join public.subscription_reminder_jobs j on j.id = o.subscription_reminder_job_id
+    where o.event_type = 'subscription_one_hour'
+      and o.scheduled_for = j.subscription_expires_at - interval '1 hour'
+  ),
+  'Subscription SMS schedules are exactly three days and one hour before expiry'
+);
+select is(
+  (select count(*)::integer from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_confirmed'),
+  1,
+  'A successful order confirmation queues exactly one customer SMS'
+);
+
+select is(
+  (select status from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_confirmed'),
+  'suppressed',
+  'Order confirmation SMS stays suppressed while the customer phone is unverified'
+);
+select is(
+  (select status from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid and event_type = 'order_ready'),
+  'suppressed',
+  'Ready SMS stays suppressed while the customer phone is unverified'
+);
+
+update public.orders
+set customer_phone_verified_at = now()
+where id = current_setting('test.order_id')::uuid;
+
+select is(
+  (select count(*)::integer from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid
+     and event_type in ('order_confirmed', 'order_ready')
+     and status = 'pending'),
+  2,
+  'Verifying the customer phone releases both eligible order messages to the queue'
+);
+select ok(
+  (select bool_and(recipient_phone_e164 = '+989140000001')
+   from public.sms_outbox
+   where order_id = current_setting('test.order_id')::uuid
+     and event_type in ('order_confirmed', 'order_ready')),
+  'The verified order phone is assigned to the queued order messages'
+);
+
+select set_config(
+  'test.sms_claimed',
+  coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'job_id', job_id,
+      'lock_token', lock_token,
+      'event_type', event_type
+    ))::text
+    from public.claim_due_sms_outbox_jobs(10)
+  ), '[]'),
+  true
+);
+select is(
+  jsonb_array_length(current_setting('test.sms_claimed')::jsonb),
+  2,
+  'The worker atomically claims the two due order events'
+);
+select is(
+  (select count(*)::integer from public.claim_due_sms_outbox_jobs(10)),
+  0,
+  'A claimed SMS cannot be claimed a second time while its lease is active'
+);
+select set_config(
+  'test.sms_sent_id',
+  (
+    select item ->> 'job_id'
+    from jsonb_array_elements(current_setting('test.sms_claimed')::jsonb) item
+    where item ->> 'event_type' = 'order_confirmed'
+  ),
+  true
+);
+select set_config(
+  'test.sms_sent_token',
+  (
+    select item ->> 'lock_token'
+    from jsonb_array_elements(current_setting('test.sms_claimed')::jsonb) item
+    where item ->> 'event_type' = 'order_confirmed'
+  ),
+  true
+);
+select set_config(
+  'test.sms_retry_id',
+  (
+    select item ->> 'job_id'
+    from jsonb_array_elements(current_setting('test.sms_claimed')::jsonb) item
+    where item ->> 'event_type' = 'order_ready'
+  ),
+  true
+);
+select set_config(
+  'test.sms_retry_token',
+  (
+    select item ->> 'lock_token'
+    from jsonb_array_elements(current_setting('test.sms_claimed')::jsonb) item
+    where item ->> 'event_type' = 'order_ready'
+  ),
+  true
+);
+select is(
+  public.finish_sms_outbox_job(
+    current_setting('test.sms_sent_id')::uuid,
+    current_setting('test.sms_sent_token')::uuid,
+    true,
+    false,
+    'provider-message-1',
+    null
+  ),
+  true,
+  'A worker can mark an SMS accepted by its provider as sent'
+);
+select is(
+  (select status from public.sms_outbox where id = current_setting('test.sms_sent_id')::uuid),
+  'sent',
+  'Successful SMS delivery is terminal and records a sent status'
+);
+select is(
+  public.finish_sms_outbox_job(
+    current_setting('test.sms_retry_id')::uuid,
+    current_setting('test.sms_retry_token')::uuid,
+    false,
+    true,
+    null,
+    'provider_timeout'
+  ),
+  true,
+  'A transient provider error is accepted as a retryable result'
+);
+select ok(
+  exists (
+    select 1 from public.sms_outbox
+    where id = current_setting('test.sms_retry_id')::uuid
+      and status = 'pending'
+      and attempts = 1
+      and available_at > now()
+      and last_error_code = 'provider_timeout'
+  ),
+  'Retryable failures return to pending with backoff and an error code'
+);
+select is(
+  (select count(*)::integer from public.claim_due_sms_outbox_jobs(10)),
+  0,
+  'Retry backoff prevents immediate re-claiming'
+);
+select is(
+  public.finish_sms_outbox_job(
+    current_setting('test.sms_retry_id')::uuid,
+    current_setting('test.sms_retry_token')::uuid,
+    true,
+    false,
+    'late-message',
+    null
+  ),
+  false,
+  'A stale worker lock cannot overwrite a completed attempt'
 );
 
 reset role;
