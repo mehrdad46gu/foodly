@@ -157,13 +157,19 @@ select is(
   'Order total uses server-side menu prices and quantities'
 );
 
+select set_config(
+  'test.order_id',
+  (select id::text from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+  true
+);
+
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"62000000-0000-4000-8000-000000000001"}',true);
 select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claim.role','authenticated',true);
 
 select is(
-  public.confirm_restaurant_order(((public.list_restaurant_orders(20) -> 0) ->> 'order_id')::uuid),
+  public.confirm_restaurant_order(current_setting('test.order_id')::uuid),
   true,
   'Manager can confirm an order'
 );
@@ -222,7 +228,7 @@ select set_config('request.jwt.claims','{"sub":"60000000-0000-4000-8000-00000000
 select set_config('request.jwt.claim.sub','60000000-0000-4000-8000-000000000001',true);
 
 select is(
-  public.deliver_restaurant_order(((public.list_restaurant_orders(20) -> 0) ->> 'order_id')::uuid),
+  public.deliver_restaurant_order(current_setting('test.order_id')::uuid),
   true,
   'Cashier/manager can deliver after every station item is ready'
 );
@@ -241,7 +247,7 @@ select is(
 
 select is(
   (public.get_customer_order(
-    ((public.list_restaurant_orders(20) -> 0 ->> 'order_id')::uuid),
+    current_setting('test.order_id')::uuid,
     repeat('e',64)
   ) ->> 'status'),
   'delivered',
