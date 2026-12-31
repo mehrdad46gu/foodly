@@ -11,7 +11,9 @@ export async function getPublicMenu(slug: string, qrToken?: string) {
   const [{ data: subscription }, { data: settings }] = await Promise.all([
     admin.from("subscriptions").select("status,expires_at,restaurant_id")
       .eq("owner_user_id", restaurant.owner_user_id).maybeSingle(),
-    admin.from("restaurant_settings").select("*").eq("restaurant_id", restaurant.id).maybeSingle(),
+    admin.from("restaurant_settings")
+      .select("public_description,logo_url,cover_url,contact_phone,address,map_url,active_theme,menu_sort_mode,public_menu_enabled,ordering_enabled")
+      .eq("restaurant_id", restaurant.id).maybeSingle(),
   ]);
   if (!subscription || subscription.status !== "active" ||
       subscription.restaurant_id !== restaurant.id ||
