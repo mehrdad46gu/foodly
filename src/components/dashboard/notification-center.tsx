@@ -105,8 +105,12 @@ export function NotificationCenter({ role }: { role: string }) {
 
   const isStation = role === "station";
   const visibleCategories = useMemo(
-    () => isStation ? ["station_assignment"] as NotificationCategory[] : categoryList,
-    [isStation],
+    () => isStation
+      ? ["station_assignment"] as NotificationCategory[]
+      : role === "manager"
+        ? categoryList
+        : categoryList.filter((category) => category !== "new_review" && category !== "review_reported"),
+    [isStation, role],
   );
 
   const loadNotifications = useCallback(async () => {
