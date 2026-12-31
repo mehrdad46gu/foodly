@@ -212,7 +212,7 @@ begin
         updated_at = now()
     where order_id = new.order_id
       and event_type in ('order_confirmed', 'order_ready')
-      and status in ('pending', 'processing');
+      and status in ('pending', 'processing', 'suppressed');
   end if;
 
   return new;
