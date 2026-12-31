@@ -65,6 +65,6 @@ end;
 $dashboard_metrics$;
 
 revoke all on function public.get_restaurant_dashboard_metrics()
-  from public, anon;
+  from public, anon, authenticated;
 grant execute on function public.get_restaurant_dashboard_metrics()
   to authenticated;
