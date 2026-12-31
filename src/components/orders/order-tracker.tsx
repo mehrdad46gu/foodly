@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { OrderChat } from "@/components/orders/order-chat";
+import { CustomerFoodReviews } from "@/components/orders/customer-food-reviews";
 import { useEffect, useState } from "react";
 
 type OrderItem = {
+  id: string;
+  menu_item_id: string;
   item_name: string;
   quantity: number;
   unit_price_toman: number;
@@ -115,6 +118,17 @@ export function OrderTracker({ orderId }: { orderId: string }) {
               </div>)}
             </div></div>
             <OrderChat orderId={orderId} mode="customer" />
+            {order.status === "delivered" && (
+              <CustomerFoodReviews
+                orderId={orderId}
+                items={order.items.map((item) => ({
+                  id: item.id,
+                  menu_item_id: item.menu_item_id,
+                  item_name: item.item_name,
+                  quantity: item.quantity,
+                }))}
+              />
+            )}
             {order.order_note && <div className="rounded-xl bg-[#fbf7f1] p-4 text-xs leading-6"><strong>توضیح سفارش: </strong>{order.order_note}</div>}
             {order.rejection_reason && <p className="rounded-xl bg-[#fff0e9] p-4 text-xs leading-6 text-[#a64c2a]">دلیل رد سفارش: {order.rejection_reason}</p>}
             {order.cancellation_reason && <p className="rounded-xl bg-[#fff0e9] p-4 text-xs leading-6 text-[#a64c2a]">دلیل لغو سفارش: {order.cancellation_reason}</p>}
