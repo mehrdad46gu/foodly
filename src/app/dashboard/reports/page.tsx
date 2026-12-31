@@ -181,8 +181,8 @@ export default async function ReportsPage({ searchParams }: {
     });
   }
 
-  return <div className="space-y-6 print:space-y-4">
-    <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+  return <div className="reports-print-root space-y-6 print:space-y-4">
+    <header className="report-print-heading flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
       <div>
         <p className="text-[10px] font-black tracking-widest text-[#d66b37]">تحلیل عملکرد مجموعه</p>
         <h1 className="mt-2 text-2xl font-black sm:text-3xl">گزارش‌ها و آمار</h1>
