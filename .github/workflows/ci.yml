@@ -67,6 +67,41 @@ jobs:
 
       - name: Build production app
         run: npm run build
+      - name: Start production server for mobile Lighthouse checks
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/foodly-next-start.log 2>&1 &
+          echo $! > /tmp/foodly-next-start.pid
+
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
+              echo "Foodly production server is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          cat /tmp/foodly-next-start.log
+          echo "Foodly production server did not become ready." >&2
+          exit 1
+
+      - name: Audit public landing and login pages on a mobile profile
+        uses: treosh/lighthouse-ci-action@f7fbad214a576787230bb9581f4137bc3cbef008 # 13.9.0
+        with:
+          urls: |
+            http://127.0.0.1:3000/
+            http://127.0.0.1:3000/login
+          configPath: ./.lighthouserc.json
+          runs: 3
+          uploadArtifacts: true
+
+      - name: Stop production server
+        if: always()
+        run: |
+          if [ -f /tmp/foodly-next-start.pid ]; then
+            kill "$(cat /tmp/foodly-next-start.pid)" 2>/dev/null || true
+          fi
 
   database:
     name: Validate migrations and database security tests
