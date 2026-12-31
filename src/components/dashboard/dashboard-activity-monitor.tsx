@@ -24,6 +24,7 @@ function readPreferences(key: string): Preferences {
     return {
       newOrders: value.newOrders !== false,
       allReady: value.allReady !== false,
+      tableReleased: value.tableReleased !== false,
       sound: value.sound !== false,
     };
   } catch {
@@ -63,6 +64,7 @@ export function DashboardActivityMonitor({
   const [preferences, setPreferences] = useState<Preferences>({
     newOrders: true,
     allReady: true,
+    tableReleased: true,
     sound: true,
   });
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
@@ -91,7 +93,8 @@ export function DashboardActivityMonitor({
   useEffect(() => {
     let active = true;
     let initialized = false;
-    let previous = new Map<string, ActivityOrder>();\n    let previousTables = new Map<string, ActivityTable>();
+    let previous = new Map<string, ActivityOrder>();
+    let previousTables = new Map<string, ActivityTable>();
 
     async function poll() {
       try {
@@ -103,10 +106,22 @@ export function DashboardActivityMonitor({
         const result = await response.json() as ActivityResponse;
         if (!active || !Array.isArray(result.orders)) return;
 
-        const current = new Map(result.orders.map((order) => [order.order_id, order]));\n        const currentTables = new Map((result.tables ?? []).map((table) => [table.table_id, table]));
+        const current = new Map(result.orders.map((order) => [order.order_id, order]));
+        const currentTables = new Map((result.tables ?? []).map((table) => [table.table_id, table]));
         if (initialized) {
           const events: { key: string; title: string; body: string; enabled: boolean }[] = [];
-          for (const table of result.tables ?? []) {\n            const oldTable = previousTables.get(table.table_id);\n            if (!isStation && oldTable?.occupancy_status === "cooling" && table.occupancy_status === "available") {\n              events.push({\n                key: "table-released:" + table.table_id,\n                title: "میز آزاد شد",\n                body: table.label + " دوباره آزاد است.",\n                enabled: preferences.tableReleased,\n              });\n            }\n          }\n          for (const order of result.orders) {
+          for (const table of result.tables ?? []) {
+            const oldTable = previousTables.get(table.table_id);
+            if (!isStation && oldTable?.occupancy_status === "cooling" && table.occupancy_status === "available") {
+              events.push({
+                key: "table-released:" + table.table_id,
+                title: "میز آزاد شد",
+                body: table.label + " دوباره آزاد است.",
+                enabled: preferences.tableReleased,
+              });
+            }
+          }
+          for (const order of result.orders) {
             const old = previous.get(order.order_id);
             if (!old) {
               if (isStation && order.status !== "delivered") {
