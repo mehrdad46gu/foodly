@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(25);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -374,5 +374,18 @@ select is(
 );
 
 reset role;
+
+select throws_ok(
+  $update public.customer_food_review_moderation_actions
+    set reason = 'تغییر غیرمجاز تاریخچه'
+    where id = (
+      select id from public.customer_food_review_moderation_actions
+      where review_id = 'a9000000-0000-4000-8000-000000000001'
+      order by created_at desc limit 1
+    )$,
+  '55000',
+  'review_moderation_audit_is_append_only',
+  'Even a database owner cannot rewrite or delete an audit decision'
+);
 select * from finish();
 rollback;
