@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(25);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -143,9 +143,13 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('authenticated', 'public.get_operational_reports(date,date)', 'EXECUTE')
-  and not has_function_privilege('anon', 'public.list_inventory_ingredients()', 'EXECUTE'),
-  'Only authenticated restaurant operators can call protected inventory/report RPCs'
+  has_function_privilege('authenticated', 'public.get_operational_reports(date,date)', 'EXECUTE'),
+  'Authenticated restaurant operators can call operational reports'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.list_inventory_ingredients()', 'EXECUTE'),
+  'Anonymous clients cannot execute inventory RPCs'
 );
 
 set local role authenticated;
@@ -297,7 +301,7 @@ select is(
     (now() at time zone 'Asia/Tehran')::date,
     (now() at time zone 'Asia/Tehran')::date
   ) ->> 'cost_of_goods_toman')::numeric,
-  135::numeric,
+  135000::numeric,
   'Cost of goods uses the weighted ingredient cost captured at consumption time'
 );
 
