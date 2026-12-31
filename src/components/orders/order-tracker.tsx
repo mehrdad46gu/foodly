@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { OrderChat } from "@/components/orders/order-chat";
 import { useEffect, useState } from "react";
 
 type OrderItem = {
@@ -113,6 +114,7 @@ export function OrderTracker({ orderId }: { orderId: string }) {
                 {order.status === "confirmed" || order.status === "preparing" ? <p className="mt-2 text-[10px] text-[#8b9499]">{itemStatusLabel[item.preparation_status]}</p> : null}
               </div>)}
             </div></div>
+            <OrderChat orderId={orderId} mode="customer" />
             {order.order_note && <div className="rounded-xl bg-[#fbf7f1] p-4 text-xs leading-6"><strong>توضیح سفارش: </strong>{order.order_note}</div>}
             {order.rejection_reason && <p className="rounded-xl bg-[#fff0e9] p-4 text-xs leading-6 text-[#a64c2a]">دلیل رد سفارش: {order.rejection_reason}</p>}
             {order.cancellation_reason && <p className="rounded-xl bg-[#fff0e9] p-4 text-xs leading-6 text-[#a64c2a]">دلیل لغو سفارش: {order.cancellation_reason}</p>}
