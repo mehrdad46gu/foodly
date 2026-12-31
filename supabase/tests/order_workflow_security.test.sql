@@ -1,6 +1,6 @@
 begin;
 
-select plan(57);
+select plan(61);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -795,6 +795,82 @@ select is(
   ) ->> 'valid',
   'false',
   'An incorrect one-time code is rejected'
+);
+
+select ok(
+  not has_function_privilege(
+    'anon',
+    'public.create_customer_order_recovery_challenge(uuid,text,text,text,text)',
+    'EXECUTE'
+  )
+  and not has_function_privilege(
+    'authenticated',
+    'public.verify_customer_order_recovery_challenge(uuid,text)',
+    'EXECUTE'
+  )
+  and has_function_privilege(
+    'service_role',
+    'public.verify_customer_order_recovery_challenge(uuid,text)',
+    'EXECUTE'
+  ),
+  'OTP challenge functions are executable only by the service role'
+);
+
+select public.verify_customer_order_recovery_challenge(
+  '71000000-0000-4000-8000-000000000002', repeat('f',64)
+);
+select public.verify_customer_order_recovery_challenge(
+  '71000000-0000-4000-8000-000000000002', repeat('f',64)
+);
+select public.verify_customer_order_recovery_challenge(
+  '71000000-0000-4000-8000-000000000002', repeat('f',64)
+);
+select public.verify_customer_order_recovery_challenge(
+  '71000000-0000-4000-8000-000000000002', repeat('f',64)
+);
+
+select is(
+  (
+    select attempt_count::integer
+    from public.customer_order_recovery_challenges
+    where id = '71000000-0000-4000-8000-000000000002'
+  ),
+  5,
+  'Five incorrect attempts lock the OTP challenge'
+);
+
+select is(
+  (
+    public.verify_customer_order_recovery_challenge(
+      '71000000-0000-4000-8000-000000000002', repeat('b',64)
+    ) ->> 'valid'
+  ),
+  'false',
+  'A correct code cannot unlock a challenge after the attempt limit is reached'
+);
+
+select is(
+  public.create_customer_order_recovery_challenge(
+    '71000000-0000-4000-8000-000000000003',
+    '+989140000001',
+    repeat('a',64),
+    repeat('b',64),
+    repeat('e',64)
+  )::text,
+  '71000000-0000-4000-8000-000000000003',
+  'The third OTP request in an hour is still permitted'
+);
+
+select is(
+  public.create_customer_order_recovery_challenge(
+    '71000000-0000-4000-8000-000000000004',
+    '+989140000001',
+    repeat('a',64),
+    repeat('b',64),
+    repeat('f',64)
+  )::text,
+  null,
+  'A fourth OTP request for the same phone in an hour is rate limited'
 );
 
 reset role;
