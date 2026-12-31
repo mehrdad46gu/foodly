@@ -25,7 +25,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: ^2
+          version: ^3
 
       - name: Install encryption and S3 tools
         shell: bash
