@@ -1,6 +1,6 @@
 # Foodly backup and recovery runbook
 
-Status checked: 2026-12-31. This document describes the operational baseline for the current Supabase architecture. It is not evidence that a hosted project, a paid backup plan, external object backup, or a successful restore drill has already been configured.
+Status checked: 2026-12-31. Foodly has a hosted Supabase project and a configured read-only backup-metadata monitor. The external encrypted database-backup workflow is being prepared, but its storage destination and credentials are not yet configured; Storage object backup, complete Auth recovery, and a successful isolated restore drill are also not yet verified.
 
 ## 1. Recovery objectives
 
@@ -32,23 +32,80 @@ Supabase documentation:
 
 ### Storage objects and project configuration
 
-A database backup does not contain the binary objects stored through Supabase Storage; it contains database metadata only. Deleted images or other uploaded files are not brought back merely by restoring an older database backup.
+Supabase-managed daily database backups do not contain the binary objects stored through Supabase Storage; they contain database metadata only. The CLI logical export used by Foodly also includes row data from the managed auth and storage schemas in data.sql, but it does not include the actual Storage object bytes. Deleted images or other uploaded files are not brought back merely by restoring an older database backup.
 
 The following items require a separate inventory and recovery procedure:
-- Storage bucket objects, including restaurant logos, covers, and food images.
-- Bucket privacy/public settings and Storage policies.
+- Storage object bytes, including restaurant logos, covers, and food images. Storage row metadata is included in the CLI data export, but object contents are not.
+- Managed Auth/Storage schema definitions and any custom policies or triggers attached to those schemas.
 - Edge Functions and their deployment configuration.
-- Auth settings, provider configuration, redirect URLs, and API keys.
-- Realtime settings, webhooks, external integrations, and secrets.
+- Auth provider configuration, redirect URLs, JWT signing secrets, and API keys. Auth row data is included in data.sql.
+- Realtime settings, webhooks, external integrations, Vault secrets, and other project settings.
 - Custom database role passwords, which must be reset after a daily-backup restore if custom roles are used.
 
 A restore-to-new-project operation copies database data but requires manual reconfiguration of several project services. Storage objects and settings, Edge Functions, Auth settings/API keys, Realtime settings, and integrations are not automatically recreated by that process.
 
 Reference: https://supabase.com/docs/guides/platform/clone-project
 
-## 3. Automated backup freshness monitor
+## 3. Encrypted external daily PostgreSQL backup
 
-The workflow at .github/workflows/supabase-backup-health.yml checks the official Supabase Management API once daily at 04:17 UTC and can also be started manually from GitHub Actions.
+The workflow at `.github/workflows/supabase-database-backup.yml` is designed for daily execution at 04:17 UTC and manual execution. Scheduled runs are disabled by default and execute only when the repository variable `FOODLY_BACKUP_ENABLED` is set to `true`; manual runs remain available for the first setup test. It exports the application-managed PostgreSQL roles, schema, and data with the Supabase CLI, creates a checksum manifest, packages the files, encrypts the archive client-side with age, uploads the encrypted object to an external S3-compatible bucket, and verifies the remote object size with a HEAD request.
+
+**Activation status:** the workflow code and CI tests are being added, but the live backup is not active until a separate storage bucket, its restricted credentials, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. A green code CI run is not proof that a live backup has been uploaded.
+
+### Required configuration
+
+Use the Supabase Dashboard **Connect** panel and copy the **Session pooler** connection string (Session mode, port 5432). GitHub-hosted runners are IPv4-only; Supabase recommends the shared Session pooler for this case. Percent-encode reserved characters in the database password before using the URI. Do not paste the connection URI into chat or source code.
+
+Add these repository Actions secrets:
+
+- `SUPABASE_DB_URL`: the Session pooler PostgreSQL connection URI.
+- `SUPABASE_PROJECT_REF`: the existing 20-character project reference.
+- `BACKUP_AGE_RECIPIENT`: the age public recipient, beginning with `age1`.
+- `BACKUP_S3_ENDPOINT`: HTTPS S3-compatible endpoint.
+- `BACKUP_S3_REGION`: provider region (some providers document a value such as `auto`).
+- `BACKUP_S3_BUCKET`: a private bucket dedicated to Foodly backups.
+- `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`: credentials scoped to this bucket and the Foodly backup object prefix, with only the upload and object-read permissions needed for upload verification.
+
+The S3 bucket must block public access. Do not reuse broad account-admin credentials. Restrict the key to the Foodly backup object prefix and only the upload/object-read operations needed by the job; do not grant object-delete or bucket-administration permissions. Enable bucket versioning or immutable retention where the provider supports it and the account owner approves it. Do not enable a bucket lifecycle deletion rule until the retention policy has been reviewed and the restore drill has passed.
+
+After a successful manual upload, set the repository variable `FOODLY_BACKUP_ENABLED=true` under **Settings → Secrets and variables → Actions → Variables** to activate the daily schedule. Keep this variable unset until all required secrets are present and a real encrypted object has been size-verified.
+
+### Encryption key custody
+
+Generate the age identity on a trusted device with the age tools installed:
+
+```bash
+age-keygen -o foodly-backup-identity.txt
+age-keygen -y foodly-backup-identity.txt
+```
+
+The first command creates the **private recovery identity**. The second prints its public recipient. Store the private identity offline in a secure place and keep a separate protected recovery copy. Put only the public recipient in `BACKUP_AGE_RECIPIENT`. Never upload or paste the private identity into GitHub, chat, source code, or workflow logs. If the private identity is lost, the encrypted backups cannot be decrypted.
+
+### What the workflow does
+
+1. Creates roles, schema, and data SQL exports using the documented `supabase db dump --remote` commands.
+2. Captures command output rather than printing it, because the command may disclose connection target details.
+3. Checks that all three export files are non-empty, writes SHA-256 checksums, and records a small manifest without connection credentials.
+4. Creates a compressed archive and encrypts it locally on the ephemeral runner with the age public recipient.
+5. Uploads only the encrypted `.age` file to a unique object key under `foodly/<project-ref>/database/`.
+6. Checks that the remote object's content length matches the local encrypted file. The temporary plaintext dump and archive are deleted when the job exits.
+
+The job does not upload SQL dumps as GitHub artifacts or commit them to this public repository. It does not overwrite prior timestamped object keys and does not delete old backups. Retention and deletion must be configured at the storage provider only after the required retention period is decided.
+
+### Coverage limitations and recovery gate
+
+The Supabase CLI export has an important split: `schema.sql` omits the managed `auth` and `storage` schema definitions, but `data.sql` includes row data from those schemas. Supabase documents that `data.sql` can contain Auth password hashes, MFA factor secrets, and active refresh tokens. Storage metadata rows may be included, but the actual Storage object bytes are not. Custom policies/triggers on managed Auth/Storage tables, cron jobs, Vault secrets, Auth provider settings, JWT/API keys, Edge Functions, Realtime settings, and project configuration require separate handling. Custom role passwords are not included.
+
+This is a highly sensitive PostgreSQL logical export component, not a complete project backup. Before Foodly accepts production customer data, the remaining work is to design and verify Storage object backup and separate configuration recovery, then restore the encrypted archive into an isolated staging project and validate schema, RLS, roles, Auth continuity, representative records, and application behavior. Never test restore against the live production project.
+
+Official references:
+- Supabase automated backups with GitHub Actions: https://supabase.com/docs/guides/deployment/ci/backups
+- Supabase CLI backup and restore: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+- Supabase PostgreSQL connection methods: https://supabase.com/docs/guides/database/connecting-to-postgres
+
+## 4. Automated backup freshness monitor
+
+The workflow at .github/workflows/supabase-backup-health.yml can be started manually from GitHub Actions. Its daily schedule is disabled because the current Foodly project is on the Free plan and does not have provider-managed daily backup records. Re-enable a schedule only after provider-managed daily backups are available.
 
 It is deliberately read-only. It:
 - Calls GET /v1/projects/{ref}/database/backups.
@@ -68,11 +125,11 @@ The API endpoint requires the fine-grained Management API permission backups_rea
    - `SUPABASE_ACCESS_TOKEN`: the scoped fine-grained token.
    - `SUPABASE_PROJECT_REF`: the 20-character project ref from the Supabase project URL/dashboard.
 4. Open **Actions → Supabase backup health → Run workflow** and run it manually. A successful run must show a recent `COMPLETED` backup, its timestamp and age, and the explicit metadata-only disclaimer.
-5. After the manual run succeeds, the workflow continues on its daily schedule (04:17 UTC).
+5. The workflow is manual-only. It is an optional monitor for provider-managed backups; it is not the independent encrypted export workflow described in section 3.
 
 Do not paste the token into chat, GitHub issues, source files, workflow YAML, or logs. Do not use the Supabase service-role key, database password, or an unrestricted/legacy token. The monitor requires only read access to backup metadata.
 
-If either secret is missing, the scheduled or manually triggered workflow fails with an explicit configuration error. It does not report a green backup-health result without inspecting the project. A `403` usually indicates a missing token permission or insufficient project access; verify the fine-grained token scope. A missing/invalid project ref should be corrected from the project URL.
+If either secret is missing, the manually triggered workflow fails with an explicit configuration error. It does not report a green backup-health result without inspecting the project. A `403` usually indicates a missing token permission or insufficient project access; verify the fine-grained token scope. A missing/invalid project ref should be corrected from the project URL.
 
 The 36-hour freshness threshold is an operational stale-backup alarm with a 12-hour grace beyond a nominal daily cycle; it is not a guarantee that the actual RPO is 36 hours or less. The provisional RPO target remains 24 hours, but daily snapshot timing and provider scheduling can affect the achieved recovery point. A tighter RPO requires evaluating PITR and validating it in a restore drill. Do not promise the target until that drill measures it. The checker uses each backup record's `inserted_at` field for freshness; the supplementary `physical_backup_data` date fields are reported as available/unavailable but are not required to validate a listed completed backup. If the API returns no `COMPLETED` records, the check fails with an explicit plan/export warning rather than reporting green.
 
@@ -89,7 +146,7 @@ A successful API check proves only that Supabase reported a sufficiently recent 
 
 The output explicitly states that it is a metadata check, not a restore test.
 
-## 4. Retention and deletion policy
+## 5. Retention and deletion policy
 
 Until the operating jurisdiction and applicable accounting/privacy obligations are confirmed, Foodly must not run an automated purge of financial or operational ledgers.
 
@@ -105,7 +162,7 @@ Until the operating jurisdiction and applicable accounting/privacy obligations a
 
 Do not copy production personal data into local development or public CI fixtures. Use synthetic or anonymized data for restore drills. Ensure a deletion request is reconciled across active rows, Storage objects, audit requirements, and retained backups; an old provider backup may contain records that have since been deleted from the live project.
 
-## 5. Restore procedure
+## 6. Restore procedure
 
 ### Before starting
 
@@ -120,6 +177,17 @@ Do not copy production personal data into local development or public CI fixture
 Preferred approach: use Supabase's restore-to-new-project flow when the source project/plan supports it, or use the provider's documented backup restore process to create an isolated recovery target. The restore-to-new-project feature currently requires a paid plan and physical backups; verify availability in the Dashboard at the time of the incident.
 
 Do not point a production application at the recovery project until the validation checklist below passes and the responsible owner explicitly approves cutover.
+
+For an external age-encrypted logical archive, first decrypt it on a trusted recovery device using the private identity kept offline, then inspect and verify the contents before any restore:
+
+```bash
+age --decrypt --identity foodly-backup-identity.txt --output foodly-postgres.tar.gz backup.tar.gz.age
+mkdir restore-inspection
+ tar -xzf foodly-postgres.tar.gz -C restore-inspection
+(cd restore-inspection && sha256sum --check SHA256SUMS)
+```
+
+The decrypted SQL files contain sensitive application data. Keep them on an encrypted trusted device, do not upload them to GitHub, and do not restore them into the live project as a test.
 
 **Important side-effect warning:** Supabase's restore-to-new-project operation is a binary restore. Enabled extensions that perform external operations (for example `pg_net`, `pg_cron`, or wrappers) can start running as soon as restoration finishes, and the clone flow does not provide a pre-restore pause/exclusion step for these jobs. Before a drill, inventory such jobs and triggers, keep real SMS/payment/webhook credentials out of the recovery environment until review is complete, and ensure the target cannot contact production systems. If external side effects cannot be made safe, use a reviewed logical-restore procedure that lets the operator inspect/remove those definitions first; account separately for secrets and encryption-root-key material that a logical dump may not include.
 
@@ -144,7 +212,7 @@ Supabase references:
 - https://supabase.com/docs/guides/platform/clone-project
 - https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
 
-## 6. Recovery audit record
+## 7. Recovery audit record
 
 For every restore, record:
 - Incident ID and reason.
@@ -161,12 +229,12 @@ For every restore, record:
 
 Never paste API tokens, database URLs, customer records, backup downloads, or raw production exports into the audit note or GitHub.
 
-## 7. Current implementation boundary
+## 8. Current implementation boundary
 
-The repository contains the backup metadata checker, unit tests, a scheduled/manual GitHub workflow, and this runbook. The repository does not yet have a hosted Supabase project linked, configured GitHub secrets, an independent Storage object backup target, or a completed restore drill. Those are explicit release gates, not implied by green CI.
+The repository contains the provider-backup metadata checker, the encrypted external PostgreSQL export workflow and archive tests. The hosted Supabase project and read-only metadata-monitor secrets are configured. The independent database export still requires its Session pooler URI, age key pair, and external S3-compatible bucket credentials. Storage object bytes, custom managed-schema policies/triggers, project/Auth provider settings, and a completed isolated restore drill remain release gates. Auth row data is included in data.sql and must be protected as production credential material. These gates are not implied by green CI.
 
 
-### Free-plan logical export procedure (manual until secure off-site automation is configured)
+### Free-plan logical export procedure (manual fallback)
 
 Supabase documents manual CLI exports for Free projects. The current CLI guide requires Supabase CLI and Docker, plus the database connection string from the Dashboard's **Connect** panel. Keep that connection string in a local environment variable or password manager; never paste it into chat, a GitHub issue, a source file, or terminal output.
 
@@ -180,7 +248,7 @@ supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only 
 
 These files contain database structure, application data, and role definitions. They are sensitive and must be encrypted before being moved or stored outside the trusted computer. The Foodly GitHub repository is public: **never commit raw SQL dumps or upload unencrypted dumps as Actions artifacts**.
 
-Coverage limitation: Supabase's CLI dump excludes managed `auth` and `storage` schemas by default. It is not a full-project backup. It does not back up Storage object bytes, Auth users/configuration, project settings, Edge Functions, or integration secrets. Storage objects, Auth recovery, and project configuration need separately designed and tested procedures. If Supabase Vault is used, its secrets need a separate export; the official CLI guide warns that the generated Vault export contains plaintext secrets and must be protected.
+Coverage limitation: Supabase's CLI dump excludes managed `auth` and `storage` schema definitions by default, but the documented data export includes rows from those schemas. `data.sql` can contain Auth password hashes, MFA factor secrets, and active refresh tokens. Storage object bytes, custom policies/triggers on managed schemas, project settings, Edge Functions, and integration secrets still need separately designed and tested procedures. If Supabase Vault is used, its secrets need a separate export; the official CLI guide warns that the generated Vault export contains plaintext secrets and must be protected.
 
 Do not treat these manual SQL files as a complete Foodly recovery plan. Before production data is accepted, configure encrypted off-site storage, define a separate Storage object backup, document Auth recovery, and complete an isolated restore drill. The CLI commands above are the provider-documented starting point for the database portion only.
 
