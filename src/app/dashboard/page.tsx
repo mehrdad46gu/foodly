@@ -12,7 +12,7 @@ function Metric({ label, value, note, href }: { label: string; value: string; no
 export default async function DashboardPage() {
   const { restaurant, membership, profile, supabase } = await getCurrentUserContext();
   const canManage = membership.role === "manager" || membership.role === "cashier";
-  const [categories, foods, tables, settings] = await Promise.all([
+  const [categories, foods, tables, settings, ordersResult] = await Promise.all([
     canManage ? supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id).is("deleted_at", null) : Promise.resolve({ count: null }),
     canManage ? supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id).is("deleted_at", null) : Promise.resolve({ count: null }),
     canManage ? supabase.from("dining_tables").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id).is("deleted_at", null).eq("is_active", true) : Promise.resolve({ count: null }),
