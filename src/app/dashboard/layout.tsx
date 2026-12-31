@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUserContext } from "@/lib/auth/context";
 import { logoutAction } from "./actions";
 import { FoodlyLogo } from "@/components/brand/foodly-logo";
+import { DashboardActivityMonitor } from "@/components/dashboard/dashboard-activity-monitor";
 
 export const dynamic = "force-dynamic";
 const roleNames: Record<string, string> = { manager: "مدیر رستوران", cashier: "صندوق‌دار", station: "کارمند ایستگاه" };
@@ -63,7 +64,7 @@ export default async function DashboardLayout({ children }: Readonly<{ children:
               {items.map((item) => <Link key={item.href} href={item.href} className="shrink-0 rounded-full px-3 py-2 text-[11px] font-semibold text-[#647078] hover:bg-[#fff0e6] hover:text-[#bd5b2e]">{item.label}</Link>)}
             </nav>
           </header>
-          <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">{children}</main>
+          <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10"><DashboardActivityMonitor role={role} restaurantId={context.restaurant.id} />{children}</main>
         </div>
       </div>
     </div>
