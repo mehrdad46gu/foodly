@@ -551,8 +551,8 @@ begin
 end;
 $$;
 
--- Customers may enter a reserved table only during its 15-minute arrival window.
--- The function reveals no reservation details and records arrival atomically.
+-- Public reservation gate: validates a phone against the reservation for this QR.
+-- It returns only a boolean and records arrival once; it never returns customer data.
 create or replace function public.verify_table_reservation_access(
   p_qr_token text,
   p_phone_e164 text
@@ -561,242 +561,15 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $verify$
 declare
   v_reservation_id uuid;
 begin
-  if p_qr_token is null or p_qr_token !~ '^[a-f0-9]{48}
-alter table public.restaurant_business_hours enable row level security;
-alter table public.restaurant_special_hours enable row level security;
-alter table public.menu_categories enable row level security;
-alter table public.menu_items enable row level security;
-alter table public.dining_tables enable row level security;
-alter table public.table_qr_codes enable row level security;
-alter table public.table_reservations enable row level security;
-
-revoke all on public.restaurant_settings, public.restaurant_business_hours,
-  public.restaurant_special_hours, public.menu_categories, public.menu_items,
-  public.dining_tables, public.table_qr_codes, public.table_reservations
-from anon, authenticated;
-
-grant select, update on public.restaurant_settings to authenticated;
-grant select, insert, update on public.restaurant_business_hours to authenticated;
-grant select, insert, update, delete on public.restaurant_special_hours to authenticated;
-grant select, insert, update on public.menu_categories to authenticated;
-grant select on public.menu_items to authenticated;
-revoke insert, update on public.menu_items from authenticated;
-grant insert (
-  restaurant_id, category_id, station_id, name, description, price_toman,
-  image_url, is_available, availability_schedule, sort_order, deleted_at
-) on public.menu_items to authenticated;
-grant update (
-  category_id, station_id, name, description, price_toman, image_url,
-  is_available, availability_schedule, sort_order, deleted_at, updated_at
-) on public.menu_items to authenticated;
-grant select, update on public.dining_tables to authenticated;
-grant select on public.table_qr_codes, public.table_reservations to authenticated;
-
-create policy restaurant_settings_member_read
-  on public.restaurant_settings for select to authenticated
-  using (private.is_active_member(restaurant_id));
-
-create policy restaurant_settings_manage
-  on public.restaurant_settings for update to authenticated
-  using (private.has_permission(restaurant_id, 'menu.manage'))
-  with check (private.has_permission(restaurant_id, 'menu.manage'));
-
-create policy restaurant_hours_member_read
-  on public.restaurant_business_hours for select to authenticated
-  using (private.is_active_member(restaurant_id));
-
-create policy restaurant_hours_manage
-  on public.restaurant_business_hours for all to authenticated
-  using (private.has_permission(restaurant_id, 'tables.manage'))
-  with check (private.has_permission(restaurant_id, 'tables.manage'));
-
-create policy restaurant_special_hours_member_read
-  on public.restaurant_special_hours for select to authenticated
-  using (private.is_active_member(restaurant_id));
-
-create policy restaurant_special_hours_manage
-  on public.restaurant_special_hours for all to authenticated
-  using (private.has_permission(restaurant_id, 'tables.manage'))
-  with check (
-    private.has_permission(restaurant_id, 'tables.manage')
-    and created_by = (select auth.uid())
-  );
-
-create policy menu_categories_member_read
-  on public.menu_categories for select to authenticated
-  using (private.has_permission(restaurant_id, 'menu.view'));
-
-create policy menu_categories_manage
-  on public.menu_categories for all to authenticated
-  using (private.has_permission(restaurant_id, 'menu.manage'))
-  with check (private.has_permission(restaurant_id, 'menu.manage'));
-
-create policy menu_items_member_read
-  on public.menu_items for select to authenticated
-  using (private.has_permission(restaurant_id, 'menu.view'));
-
-create policy menu_items_manage
-  on public.menu_items for all to authenticated
-  using (private.has_permission(restaurant_id, 'menu.manage'))
-  with check (private.has_permission(restaurant_id, 'menu.manage'));
-
-create policy dining_tables_member_read
-  on public.dining_tables for select to authenticated
-  using (private.has_permission(restaurant_id, 'tables.view'));
-
-create policy dining_tables_manage
-  on public.dining_tables for update to authenticated
-  using (private.has_permission(restaurant_id, 'tables.manage'))
-  with check (private.has_permission(restaurant_id, 'tables.manage'));
-
-create policy table_qr_codes_member_read
-  on public.table_qr_codes for select to authenticated
-  using (private.has_permission(restaurant_id, 'tables.view'));
-
-create policy table_reservations_member_read
-  on public.table_reservations for select to authenticated
-  using (private.has_permission(restaurant_id, 'reservations.manage'));
-
-revoke all on function public.create_dining_table(text),
-  public.set_dining_table_active(uuid, boolean),
-  public.reorder_menu_category(uuid, smallint),
-  public.reassign_table_qr_code(uuid, uuid),
-  public.create_table_reservation(uuid, text, text, timestamptz, timestamptz, text),
-  public.cancel_table_reservation(uuid),
-  public.extend_table_reservation(uuid, timestamptz)
-from public, anon;
-
-grant execute on function public.create_dining_table(text),
-  public.set_dining_table_active(uuid, boolean),
-  public.reorder_menu_category(uuid, smallint),
-  public.reassign_table_qr_code(uuid, uuid),
-  public.create_table_reservation(uuid, text, text, timestamptz, timestamptz, text),
-  public.cancel_table_reservation(uuid),
-  public.extend_table_reservation(uuid, timestamptz)
-to authenticated;
-
--- Every new restaurant gets its settings and weekly schedule from the trigger above.
-
-    or p_phone_e164 is null or p_phone_e164 !~ '^\\+[1-9][0-9]{7,14}
-alter table public.restaurant_business_hours enable row level security;
-alter table public.restaurant_special_hours enable row level security;
-alter table public.menu_categories enable row level security;
-alter table public.menu_items enable row level security;
-alter table public.dining_tables enable row level security;
-alter table public.table_qr_codes enable row level security;
-alter table public.table_reservations enable row level security;
-
-revoke all on public.restaurant_settings, public.restaurant_business_hours,
-  public.restaurant_special_hours, public.menu_categories, public.menu_items,
-  public.dining_tables, public.table_qr_codes, public.table_reservations
-from anon, authenticated;
-
-grant select, update on public.restaurant_settings to authenticated;
-grant select, insert, update on public.restaurant_business_hours to authenticated;
-grant select, insert, update, delete on public.restaurant_special_hours to authenticated;
-grant select, insert, update on public.menu_categories to authenticated;
-grant select on public.menu_items to authenticated;
-revoke insert, update on public.menu_items from authenticated;
-grant insert (
-  restaurant_id, category_id, station_id, name, description, price_toman,
-  image_url, is_available, availability_schedule, sort_order, deleted_at
-) on public.menu_items to authenticated;
-grant update (
-  category_id, station_id, name, description, price_toman, image_url,
-  is_available, availability_schedule, sort_order, deleted_at, updated_at
-) on public.menu_items to authenticated;
-grant select, update on public.dining_tables to authenticated;
-grant select on public.table_qr_codes, public.table_reservations to authenticated;
-
-create policy restaurant_settings_member_read
-  on public.restaurant_settings for select to authenticated
-  using (private.is_active_member(restaurant_id));
-
-create policy restaurant_settings_manage
-  on public.restaurant_settings for update to authenticated
-  using (private.has_permission(restaurant_id, 'menu.manage'))
-  with check (private.has_permission(restaurant_id, 'menu.manage'));
-
-create policy restaurant_hours_member_read
-  on public.restaurant_business_hours for select to authenticated
-  using (private.is_active_member(restaurant_id));
-
-create policy restaurant_hours_manage
-  on public.restaurant_business_hours for all to authenticated
-  using (private.has_permission(restaurant_id, 'tables.manage'))
-  with check (private.has_permission(restaurant_id, 'tables.manage'));
-
-create policy restaurant_special_hours_member_read
-  on public.restaurant_special_hours for select to authenticated
-  using (private.is_active_member(restaurant_id));
-
-create policy restaurant_special_hours_manage
-  on public.restaurant_special_hours for all to authenticated
-  using (private.has_permission(restaurant_id, 'tables.manage'))
-  with check (
-    private.has_permission(restaurant_id, 'tables.manage')
-    and created_by = (select auth.uid())
-  );
-
-create policy menu_categories_member_read
-  on public.menu_categories for select to authenticated
-  using (private.has_permission(restaurant_id, 'menu.view'));
-
-create policy menu_categories_manage
-  on public.menu_categories for all to authenticated
-  using (private.has_permission(restaurant_id, 'menu.manage'))
-  with check (private.has_permission(restaurant_id, 'menu.manage'));
-
-create policy menu_items_member_read
-  on public.menu_items for select to authenticated
-  using (private.has_permission(restaurant_id, 'menu.view'));
-
-create policy menu_items_manage
-  on public.menu_items for all to authenticated
-  using (private.has_permission(restaurant_id, 'menu.manage'))
-  with check (private.has_permission(restaurant_id, 'menu.manage'));
-
-create policy dining_tables_member_read
-  on public.dining_tables for select to authenticated
-  using (private.has_permission(restaurant_id, 'tables.view'));
-
-create policy dining_tables_manage
-  on public.dining_tables for update to authenticated
-  using (private.has_permission(restaurant_id, 'tables.manage'))
-  with check (private.has_permission(restaurant_id, 'tables.manage'));
-
-create policy table_qr_codes_member_read
-  on public.table_qr_codes for select to authenticated
-  using (private.has_permission(restaurant_id, 'tables.view'));
-
-create policy table_reservations_member_read
-  on public.table_reservations for select to authenticated
-  using (private.has_permission(restaurant_id, 'reservations.manage'));
-
-revoke all on function public.create_dining_table(text),
-  public.set_dining_table_active(uuid, boolean),
-  public.reorder_menu_category(uuid, smallint),
-  public.reassign_table_qr_code(uuid, uuid),
-  public.create_table_reservation(uuid, text, text, timestamptz, timestamptz, text),
-  public.cancel_table_reservation(uuid),
-  public.extend_table_reservation(uuid, timestamptz)
-from public, anon;
-
-grant execute on function public.create_dining_table(text),
-  public.set_dining_table_active(uuid, boolean),
-  public.reorder_menu_category(uuid, smallint),
-  public.reassign_table_qr_code(uuid, uuid),
-  public.create_table_reservation(uuid, text, text, timestamptz, timestamptz, text),
-  public.cancel_table_reservation(uuid),
-  public.extend_table_reservation(uuid, timestamptz)
-to authenticated;
-
--- Every new restaurant gets its settings and weekly schedule from the trigger above.
- then
+  if p_qr_token is null or length(p_qr_token) <> 48 or p_qr_token ~ '[^a-f0-9]'
+    or p_phone_e164 is null or length(p_phone_e164) not between 9 and 16
+    or left(p_phone_e164, 1) <> '+'
+    or substring(p_phone_e164 from 2 for 1) not between '1' and '9'
+    or substring(p_phone_e164 from 2) ~ '[^0-9]' then
     return false;
   end if;
 
@@ -814,7 +587,7 @@ to authenticated;
     and r.phone_e164 = p_phone_e164
     and r.arrived_at is null
     and now() >= r.starts_at
-    and now() <= r.starts_at + interval '15 minutes'
+    and now() < r.starts_at + interval '15 minutes'
     and r.ends_at > now()
   order by r.starts_at
   limit 1
@@ -830,13 +603,12 @@ to authenticated;
 
   return found;
 end;
-$;
+$verify$;
 
 revoke all on function public.verify_table_reservation_access(text, text)
   from public, anon, authenticated;
 grant execute on function public.verify_table_reservation_access(text, text)
   to anon, authenticated;
-
 alter table public.restaurant_settings enable row level security;
 alter table public.restaurant_business_hours enable row level security;
 alter table public.restaurant_special_hours enable row level security;
