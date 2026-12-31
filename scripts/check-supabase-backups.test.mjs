@@ -50,9 +50,9 @@ test("selects the newest completed backup and ignores failed records", () => {
     { nowMs }
   );
 
-  assert.equal(result.ageHours, 20);
+  assert.equal(result.ageHours, 8);
   assert.equal(result.failedBackupCount, 1);
-  assert.equal(result.isPhysicalBackup, true);
+  assert.equal(result.isPhysicalBackup, false);
 });
 
 test("fails when there is no completed backup", () => {
