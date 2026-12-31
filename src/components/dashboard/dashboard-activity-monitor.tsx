@@ -170,6 +170,7 @@ export function DashboardActivityMonitor({
           }
         }
         previous = current;
+        previousTables = currentTables;
         initialized = true;
       } catch {
         // The dashboard remains usable if background polling temporarily fails.
