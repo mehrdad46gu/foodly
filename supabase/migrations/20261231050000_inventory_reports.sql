@@ -1194,7 +1194,7 @@ revoke all on function public.list_inventory_ingredients(),
   public.list_restaurant_expenses(date, date),
   public.get_operational_reports(date, date),
   public.get_financial_reports(date, date)
-from public;
+from public, anon, authenticated;
 
 grant execute on function public.list_inventory_ingredients(),
   public.list_menu_item_recipes(),
