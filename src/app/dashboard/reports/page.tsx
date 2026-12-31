@@ -179,6 +179,16 @@ export default async function ReportsPage({ searchParams }: {
       name: "هزینه به تفکیک",
       rows: [["دسته", "مبلغ (تومان)"], ...financial.expenses_by_category.map((item) => [categoryNames[item.category] ?? item.category, Number(item.amount_toman)])],
     });
+    sheets.push({
+      name: "روند مالی روزانه",
+      rows: [["تاریخ", "فروش (تومان)", "بهای مواد (تومان)", "هزینه‌ها (تومان)", "سود تخمینی (تومان)"], ...financial.daily.map((day) => [
+        day.date,
+        Number(day.sales_toman),
+        Number(day.cost_of_goods_toman),
+        Number(day.expenses_toman),
+        Number(day.estimated_profit_toman),
+      ])],
+    });
   }
 
   return <div className="reports-print-root space-y-6 print:space-y-4">
@@ -202,6 +212,7 @@ export default async function ReportsPage({ searchParams }: {
         <a href={"/dashboard/reports?from=" + offsetDate(today, -1) + "&to=" + offsetDate(today, -1)} className="rounded-full bg-[#faf5ef] px-3 py-2 text-[10px] font-bold text-[#9b6547]">دیروز</a>
         <a href={"/dashboard/reports?from=" + offsetDate(today, -6) + "&to=" + today} className="rounded-full bg-[#faf5ef] px-3 py-2 text-[10px] font-bold text-[#9b6547]">۷ روز اخیر</a>
         <a href={"/dashboard/reports?from=" + today.slice(0, 7) + "-01&to=" + today} className="rounded-full bg-[#faf5ef] px-3 py-2 text-[10px] font-bold text-[#9b6547]">از ابتدای ماه</a>
+        <a href={"/dashboard/reports?from=" + today.slice(0, 4) + "-01-01&to=" + today} className="rounded-full bg-[#faf5ef] px-3 py-2 text-[10px] font-bold text-[#9b6547]">از ابتدای سال</a>
       </div>
     </form>
 
