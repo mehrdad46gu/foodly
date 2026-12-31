@@ -62,13 +62,17 @@ The API endpoint requires the fine-grained Management API permission backups_rea
 
 ### GitHub configuration
 
-In the GitHub repository, add these Actions repository secrets:
-- SUPABASE_ACCESS_TOKEN: a fine-grained Supabase Management API token limited to database backup read access (backups_read).
-- SUPABASE_PROJECT_REF: the project's 20-character reference.
+1. In Supabase, open **Account → Access Tokens** and create a **fine-grained** personal access token.
+2. Scope it to the one Foodly Supabase project. Grant only **Database → Backups → Read only** (`backups_read`; the endpoint's OAuth scope is `database:read`). Set an expiry appropriate for the monitoring job and copy the token once.
+3. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `SUPABASE_ACCESS_TOKEN`: the scoped fine-grained token.
+   - `SUPABASE_PROJECT_REF`: the 20-character project ref from the Supabase project URL/dashboard.
+4. Open **Actions → Supabase backup health → Run workflow** and run it manually. A successful run must show a recent `COMPLETED` backup, its timestamp and age, and the explicit metadata-only disclaimer.
+5. After the manual run succeeds, the workflow continues on its daily schedule (04:17 UTC).
 
-Do not use the Supabase service-role key, database password, or an unrestricted token for this check. Never put a token in source code, workflow YAML, issue comments, or logs.
+Do not paste the token into chat, GitHub issues, source files, workflow YAML, or logs. Do not use the Supabase service-role key, database password, or an unrestricted/legacy token. The monitor requires only read access to backup metadata.
 
-If either secret is missing, the scheduled or manually triggered workflow fails with an explicit configuration error. It does not report a green backup-health result without inspecting the project. After adding the secrets, run the workflow manually once and inspect the job summary.
+If either secret is missing, the scheduled or manually triggered workflow fails with an explicit configuration error. It does not report a green backup-health result without inspecting the project. A `403` usually indicates a missing token permission or insufficient project access; verify the fine-grained token scope. A missing/invalid project ref should be corrected from the project URL.
 
 The 36-hour freshness threshold is an operational stale-backup alarm with a 12-hour grace beyond a nominal daily cycle; it is not a guarantee that the actual RPO is 36 hours or less. The provisional RPO target remains 24 hours, but daily snapshot timing and provider scheduling can affect the achieved recovery point. A tighter RPO requires evaluating PITR and validating it in a restore drill. Do not promise the target until that drill measures it.
 
