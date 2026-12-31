@@ -65,11 +65,12 @@ export async function getPublicMenu(slug: string, qrToken?: string) {
     isOpen = closes > opens ? localTime >= opens && localTime < closes : localTime >= opens || localTime < closes;
   }
   const hoursInfo = { isOpen, weekly: weeklyHours ?? [], today: todayHours, localDate };
-  const [{ data: categories }, { data: items }] = await Promise.all([
+  const [{ data: categories }, { data: items }, { data: reviews }] = await Promise.all([
     admin.from("menu_categories").select("id,name,icon_key,sort_order")
       .eq("restaurant_id", restaurant.id).is("deleted_at", null).order("sort_order"),
     admin.from("menu_items").select("id,category_id,name,description,price_toman,image_url,is_available,sort_order,sales_count")
       .eq("restaurant_id", restaurant.id).is("deleted_at", null).order("sort_order"),
+    admin.rpc("get_public_food_reviews", { p_restaurant_id: restaurant.id }),
   ]);
-  return { unavailable: false as const, restaurant, settings, categories: categories ?? [], items: items ?? [], table, reservationGate, qrToken: qrToken ?? null, hoursInfo };
+  return { unavailable: false as const, restaurant, settings, categories: categories ?? [], items: items ?? [], reviews: Array.isArray(reviews) ? reviews : [], table, reservationGate, qrToken: qrToken ?? null, hoursInfo };
 }
