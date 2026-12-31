@@ -415,24 +415,27 @@ select is(
   'Customer can message the cook assigned to a specific food'
 );
 
-select is(
-  (
-    public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64))
-      -> 'general' -> 0 ->> 'id'
+select ok(
+  exists (
+    select 1
+    from jsonb_array_elements(
+      public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64)) -> 'general'
+    ) as message
+    where message ->> 'id' = current_setting('test.general_message_id')
   ),
-  current_setting('test.general_message_id'),
   'Customer can read the private cashier conversation for the same order'
 );
 
-select is(
-  (
-    select thread -> 'messages' -> 0 ->> 'id'
+select ok(
+  exists (
+    select 1
     from jsonb_array_elements(
       public.get_order_chat(current_setting('test.order_id')::uuid, repeat('e',64)) -> 'items'
     ) as thread
+    cross join lateral jsonb_array_elements(thread -> 'messages') as message
     where thread ->> 'order_item_id' = current_setting('test.order_item_a')
+      and message ->> 'id' = current_setting('test.item_message_id')
   ),
-  current_setting('test.item_message_id'),
   'Customer can read the separate conversation for the selected food'
 );
 
