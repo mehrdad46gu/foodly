@@ -10,6 +10,10 @@ command -v age-keygen >/dev/null 2>&1 || {
   echo "age-keygen is required for the PostgreSQL backup integration test." >&2
   exit 1
 }
+command -v jq >/dev/null 2>&1 || {
+  echo "jq is required for the PostgreSQL backup integration test." >&2
+  exit 1
+}
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 test_dir="$(mktemp -d)"
@@ -73,6 +77,16 @@ chmod 700 "$mock_bin/supabase"
 cat > "$mock_bin/aws" <<'MOCK_AWS'
 #!/usr/bin/env bash
 set -Eeuo pipefail
+
+if [[ "$1" == "s3api" && "$2" == "get-object-lock-configuration" ]]; then
+  printf '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"%s","Days":30}}}\n' "${MOCK_BUCKET_LOCK_MODE:-COMPLIANCE}"
+  exit 0
+fi
+
+if [[ "$1" == "s3api" && "$2" == "get-object-retention" ]]; then
+  printf '{"Retention":{"Mode":"%s","RetainUntilDate":"2099-01-01T00:00:00Z"}}\n' "${MOCK_OBJECT_RETENTION_MODE:-COMPLIANCE}"
+  exit 0
+fi
 
 if [[ "$1" == "s3" && "$2" == "cp" ]]; then
   source_file="$3"
@@ -139,6 +153,8 @@ export MOCK_SUPABASE_RUNS="$test_dir/supabase-runs.log"
 export MOCK_SUPABASE_ARGS="$test_dir/supabase-args.log"
 export MOCK_S3_ROOT="$mock_s3"
 export MOCK_S3_OBJECT="$test_dir/uploaded-object.txt"
+export MOCK_BUCKET_LOCK_MODE="COMPLIANCE"
+export MOCK_OBJECT_RETENTION_MODE="COMPLIANCE"
 
 export SUPABASE_DB_URL="postgresql://foodly_test:encoded-test-password@pooler.example.invalid:5432/postgres"
 export SUPABASE_PROJECT_REF="abcdefghijklmnopqrst"
@@ -203,9 +219,39 @@ tar -xzf "$test_dir/decrypted-archive.tar.gz" -C "$test_dir/restored"
   grep -Fq "MOCK_APPLICATION_SCHEMA" schema.sql
   grep -Fq "MOCK_APPLICATION_ROW" data.sql
   grep -Fq "Supabase CLI excludes managed auth and storage schemas" manifest.json
+  grep -Fq '"bucket_object_lock_mode": "COMPLIANCE"' manifest.json
+  grep -Fq '"bucket_default_retention": "30 days"' manifest.json
 )
 
-grep -Fq "uploaded and size-verified" "$GITHUB_STEP_SUMMARY"
+grep -Fq "uploaded, size-verified, and protected by COMPLIANCE Object Lock" "$GITHUB_STEP_SUMMARY"
+grep -Fq "Bucket default retention: COMPLIANCE / 30 days" "$GITHUB_STEP_SUMMARY"
+grep -Fq "Object Lock mode: COMPLIANCE" "$GITHUB_STEP_SUMMARY"
 grep -Fq "managed Auth/Storage schemas" "$GITHUB_STEP_SUMMARY"
 
-echo "Mocked PostgreSQL export to age encryption, S3 upload, HEAD verification, decrypt, and checksum round-trip passed."
+# A bucket in GOVERNANCE mode must fail before any plaintext export is created.
+export MOCK_BUCKET_LOCK_MODE="GOVERNANCE"
+if bash "$repo_root/scripts/backup-postgres.sh" > "$test_dir/governance-bucket.stdout" 2> "$test_dir/governance-bucket.stderr"; then
+  echo "Backup unexpectedly accepted a GOVERNANCE-only bucket policy." >&2
+  exit 54
+fi
+grep -Fq "COMPLIANCE mode" "$test_dir/governance-bucket.stderr"
+[[ "$(wc -l < "$MOCK_SUPABASE_RUNS")" == "3" ]] || {
+  echo "Database export started before bucket retention preflight completed." >&2
+  exit 55
+}
+
+# A mismatched per-object retention response must not be reported as a good backup.
+export MOCK_BUCKET_LOCK_MODE="COMPLIANCE"
+export MOCK_OBJECT_RETENTION_MODE="GOVERNANCE"
+sleep 1
+if bash "$repo_root/scripts/backup-postgres.sh" > "$test_dir/governance-object.stdout" 2> "$test_dir/governance-object.stderr"; then
+  echo "Backup unexpectedly accepted a GOVERNANCE-locked object." >&2
+  exit 56
+fi
+grep -Fq "not protected by COMPLIANCE Object Lock" "$test_dir/governance-object.stderr"
+[[ "$(wc -l < "$MOCK_SUPABASE_RUNS")" == "6" ]] || {
+  echo "Expected the second synthetic backup attempt to perform exactly three dumps." >&2
+  exit 57
+}
+
+echo "Mocked PostgreSQL export, age encryption, S3 upload, HEAD/retention verification, decrypt/checksum round-trip, and fail-closed Object Lock checks passed."
