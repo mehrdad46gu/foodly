@@ -181,22 +181,25 @@ export function MenuOrdering({
 
   useEffect(() => {
     if (!cartReady) return;
-    const storageKey = cartStorageKey(qrToken);
-    try {
-      if (cart.length === 0 && attempt === null) {
-        window.localStorage.removeItem(storageKey);
-      } else {
-        const saved: PersistedCart = {
-          version: 2,
-          savedAt: Date.now(),
-          cart,
-          attempt,
-        };
-        window.localStorage.setItem(storageKey, JSON.stringify(saved));
+    const timer = window.setTimeout(() => {
+      const storageKey = cartStorageKey(qrToken);
+      try {
+        if (cart.length === 0 && attempt === null) {
+          window.localStorage.removeItem(storageKey);
+        } else {
+          const saved: PersistedCart = {
+            version: 2,
+            savedAt: Date.now(),
+            cart,
+            attempt,
+          };
+          window.localStorage.setItem(storageKey, JSON.stringify(saved));
+        }
+      } catch {
+        setError("ذخیره سبد خرید ممکن نشد. فضای ذخیره‌سازی مرورگر را بررسی کنید.");
       }
-    } catch {
-      setError("ذخیره سبد خرید ممکن نشد. فضای ذخیره‌سازی مرورگر را بررسی کنید.");
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [cart, attempt, cartReady, qrToken]);
 
   const totalQuantity = useMemo(() => cart.reduce((sum, line) => sum + line.quantity, 0), [cart]);
