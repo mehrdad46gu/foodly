@@ -52,6 +52,8 @@ The workflow at `.github/workflows/supabase-database-backup.yml` is designed for
 
 **Recommended destination: Backblaze B2 Cloud Storage.** It has an S3-compatible API and supports Object Lock with a default bucket-retention rule. The B2 account region is chosen at account creation and cannot later be changed; for this project, select **EU Central (Amsterdam)** before creating the account. Copy the exact endpoint and region shown in the bucket details. The account and any billing configuration should be managed by the project owner/parent or guardian, not by sharing account credentials in chat.
 
+Pricing shown by Backblaze on December 31, 2026: the first 10 GB of storage is free; stored data above that starts at **$6.95 per TB per month**. Egress is free up to 3× the average monthly stored amount, with additional egress priced separately. This is a usage-based service, so review the current rate and usage alerts before activating it; do not assume storage remains free if the database and backup history exceed 10 GB.
+
 **Activation status:** the workflow code and CI tests are merged, but live backup is not active until a private B2 bucket, its approved Compliance retention period, a restricted application key, a database connection URI, and the age public recipient are configured as GitHub Actions secrets. Scheduled execution remains gated by `FOODLY_BACKUP_ENABLED`. A green code CI run is not proof that a live backup has been uploaded.
 
 ### Required configuration
