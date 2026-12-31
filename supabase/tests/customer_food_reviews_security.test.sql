@@ -1,6 +1,6 @@
 begin;
 
-select plan(21);
+select plan(23);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -261,6 +261,41 @@ select is(
   ),
   true,
   'Repeating a report from the same order is idempotent'
+);
+
+reset role;
+
+insert into public.customer_food_reviews (
+  restaurant_id, order_id, menu_item_id, menu_item_name,
+  customer_display_name, rating, comment, created_at, updated_at
+) values (
+  '82000000-0000-4000-8000-000000000001',
+  '88000000-0000-4000-8000-000000000002',
+  '86000000-0000-4000-8000-000000000001',
+  'قهوه آزمون', 'مشتری', 3, 'نظر قدیمی',
+  now() - interval '25 hours', now() - interval '25 hours'
+);
+
+set local role anon;
+
+select throws_ok(
+  $select public.save_customer_food_review(
+    '88000000-0000-4000-8000-000000000002', repeat('b',64),
+    '86000000-0000-4000-8000-000000000001', 4, 'ویرایش دیرهنگام'
+  )$,
+  '55000',
+  'customer_review_edit_window_closed',
+  'A customer cannot edit a review after 24 hours'
+);
+
+select throws_ok(
+  $select public.delete_customer_food_review(
+    '88000000-0000-4000-8000-000000000002', repeat('b',64),
+    (select id from public.customer_food_reviews where order_id = '88000000-0000-4000-8000-000000000002')
+  )$,
+  '55000',
+  'customer_review_edit_window_closed',
+  'A customer cannot delete a review after 24 hours'
 );
 
 reset role;
