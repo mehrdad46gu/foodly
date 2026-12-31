@@ -1,8 +1,18 @@
 begin;
 
-select plan(25);
+select plan(26);
 
 select has_table('public', 'subscription_payment_status_events', 'payment status event ledger exists');
+select ok(
+  not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'subscription_payment_status_events'
+      and column_name = 'user_id'
+  ),
+  'The event ledger does not store a payer identifier'
+);
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.subscription_payment_status_events'::regclass),
   'RLS is enabled on the payment status ledger'

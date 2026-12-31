@@ -4,7 +4,6 @@
 create table public.subscription_payment_status_events (
   id bigint generated always as identity primary key,
   payment_id uuid not null,
-  user_id uuid not null,
   from_status public.subscription_payment_status,
   to_status public.subscription_payment_status not null,
   amount_toman bigint not null check (amount_toman > 0),
@@ -26,11 +25,10 @@ grant usage, select on sequence public.subscription_payment_status_events_id_seq
 -- Preserve the latest status that still exists for payments already in the system.
 -- Failed rows deleted by the existing 30-day cleanup cannot be reconstructed.
 insert into public.subscription_payment_status_events (
-  payment_id, user_id, from_status, to_status, amount_toman, occurred_at
+  payment_id, from_status, to_status, amount_toman, occurred_at
 )
 select
   sp.id,
-  sp.user_id,
   null,
   sp.status,
   sp.payable_amount_toman,
@@ -56,7 +54,6 @@ begin
 
   insert into public.subscription_payment_status_events (
     payment_id,
-    user_id,
     from_status,
     to_status,
     amount_toman,
@@ -64,7 +61,6 @@ begin
   )
   values (
     new.id,
-    new.user_id,
     case when tg_op = 'INSERT' then null else old.status end,
     new.status,
     new.payable_amount_toman,
