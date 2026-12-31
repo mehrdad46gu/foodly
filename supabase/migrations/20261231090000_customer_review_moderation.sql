@@ -60,6 +60,10 @@ create trigger customer_food_review_moderation_actions_append_only
   before update or delete on public.customer_food_review_moderation_actions
   for each row execute function private.prevent_customer_review_moderation_action_mutation();
 
+create trigger customer_food_review_moderation_actions_no_truncate
+  before truncate on public.customer_food_review_moderation_actions
+  for each statement execute function private.prevent_customer_review_moderation_action_mutation();
+
 revoke all on function private.prevent_customer_review_moderation_action_mutation()
   from public, anon, authenticated, service_role;
 
@@ -462,7 +466,7 @@ begin
     or p_reason is null
     or p_reason not in ('inappropriate', 'spam', 'false_information', 'other')
     or char_length(coalesce(p_details, '')) > 500 then
-    raise exception 'invalid_customer_food_review_report' using errcode = '22023';
+    raise exception 'invalid_customer_review_report' using errcode = '22023';
   end if;
 
   select o.restaurant_id, o.status
