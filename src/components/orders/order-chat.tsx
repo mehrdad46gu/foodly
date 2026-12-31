@@ -51,7 +51,7 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
   const [selectedThread, setSelectedThread] = useState(focusItemId ?? "general");
   const inFlight = useRef(false);
   const hasChat = useRef(false);
-  const pendingMessage = useRef<{ body: string; id: string } | null>(null);
+  const pendingMessage = useRef<{ body: string; id: string; threadId: string } | null>(null);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -131,12 +131,13 @@ export function OrderChat({ orderId, mode, viewerRole, focusItemId }: Props) {
       return;
     }
 
+    const threadId = isGeneral ? "general" : selectedItem?.order_item_id ?? focusItemId ?? selectedThread;
     const retry = pendingMessage.current;
-    const clientMessageId = retry && retry.body === body
+    const clientMessageId = retry && retry.body === body && retry.threadId === threadId
       ? retry.id
       : window.crypto.randomUUID();
 
-    pendingMessage.current = { body, id: clientMessageId };
+    pendingMessage.current = { body, id: clientMessageId, threadId };
     setSending(true);
     setError("");
 
