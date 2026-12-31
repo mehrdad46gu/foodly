@@ -45,6 +45,21 @@ create table public.customer_food_review_moderation_actions (
 create index customer_food_review_moderation_actions_review_idx
   on public.customer_food_review_moderation_actions (restaurant_id, review_id, created_at desc);
 
+create or replace function private.prevent_customer_review_moderation_action_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $append_only_review_audit$
+begin
+  raise exception 'review_moderation_audit_is_append_only' using errcode = '55000';
+end;
+$append_only_review_audit$;
+
+create trigger customer_food_review_moderation_actions_append_only
+  before update or delete on public.customer_food_review_moderation_actions
+  for each row execute function private.prevent_customer_review_moderation_action_mutation();
+
 alter table public.customer_food_review_moderation_actions enable row level security;
 revoke all on public.customer_food_review_moderation_actions
   from public, anon, authenticated;
