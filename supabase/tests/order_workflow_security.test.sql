@@ -228,7 +228,7 @@ select is(
 );
 
 select is(
-  (select status from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+  (public.list_restaurant_orders(20) -> 0 ->> 'status'),
   'delivered',
   'Delivered order enters the final delivered state'
 );
@@ -241,7 +241,7 @@ select is(
 
 select is(
   (public.get_customer_order(
-    (select id from public.orders where idempotency_key = '68000000-0000-4000-8000-000000000001'),
+    ((public.list_restaurant_orders(20) -> 0 ->> 'order_id')::uuid),
     repeat('e',64)
   ) ->> 'status'),
   'delivered',
