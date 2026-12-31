@@ -68,7 +68,7 @@ In the GitHub repository, add these Actions repository secrets:
 
 Do not use the Supabase service-role key, database password, or an unrestricted token for this check. Never put a token in source code, workflow YAML, issue comments, or logs.
 
-Until both secrets exist, the scheduled workflow emits a warning and skips the API request. A skipped/unconfigured check is not evidence of a successful backup. After adding the secrets, run the workflow manually once and inspect the job summary.
+If either secret is missing, the scheduled or manually triggered workflow fails with an explicit configuration error. It does not report a green backup-health result without inspecting the project. After adding the secrets, run the workflow manually once and inspect the job summary.
 
 The 36-hour freshness threshold is an operational stale-backup alarm with a 12-hour grace beyond a nominal daily cycle; it is not a guarantee that the actual RPO is 36 hours or less. The provisional RPO target remains 24 hours, but daily snapshot timing and provider scheduling can affect the achieved recovery point. A tighter RPO requires evaluating PITR and validating it in a restore drill. Do not promise the target until that drill measures it.
 
