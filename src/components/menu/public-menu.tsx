@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MenuOrdering } from "@/components/menu/menu-ordering";
 import { verifyReservationAccessAction } from "@/app/menu/actions";
 
 type PublicMenuProps = {
@@ -23,7 +24,6 @@ export function PublicMenu({ data }: PublicMenuProps) {
   const muted = dark ? "text-white/55" : "text-[#899197]";
   const card = dark ? "border-white/10 bg-white/[0.05]" : "border-[#ebe5dc] bg-white";
   const accent = dark ? "text-[#f5b27d]" : "text-[#d66b37]";
-  const unavailableItems = data.items.filter((item) => !item.is_available);
 
   return <main className={"min-h-screen " + page}>
     <header className="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-7">
@@ -68,36 +68,24 @@ export function PublicMenu({ data }: PublicMenuProps) {
         </nav>}
         {data.table && <div className={"mt-5 rounded-xl border px-4 py-3 text-xs font-bold " + (dark ? "border-[#4b8c68]/30 bg-[#2b604a]/20 text-[#b8e4c6]" : "border-[#cfe6d5] bg-[#f0f8f1] text-[#477d55]")}>منوی میز {data.table.label} برای شما باز شده است.</div>}
         {!data.categories.length && <div className={"mt-8 rounded-2xl border border-dashed p-9 text-center " + card}><h2 className="font-black">منو در حال آماده‌سازی است</h2><p className={"mt-2 text-xs " + muted}>این مجموعه هنوز آیتمی برای نمایش منتشر نکرده است.</p></div>}
-        <div className="space-y-10 py-8 sm:py-10">
-          {data.categories.map((category) => {
-            const grouped = data.items.filter((item) => item.category_id === category.id).sort((a,b) => {
-              const availableOrder = Number(b.is_available) - Number(a.is_available);
-              if (availableOrder) return availableOrder;
-              if (data.settings.menu_sort_mode === "alphabetical") return a.name.localeCompare(b.name, "fa");
-              if (data.settings.menu_sort_mode === "popular") return Number(b.sales_count) - Number(a.sales_count);
-              return a.sort_order - b.sort_order;
-            });
-            if (!grouped.length) return null;
-            return <section key={category.id} id={"category-" + category.id} className="scroll-mt-24">
-              <div className="mb-4 flex items-end justify-between"><div><p className={"text-[10px] font-bold " + accent}>انتخاب شما</p><h2 className="mt-1 text-xl font-black">{category.name}</h2></div><span className={"text-[10px] " + muted}>{grouped.length} مورد</span></div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {grouped.map((item) => <article key={item.id} className={"overflow-hidden rounded-2xl border transition " + card + (!item.is_available ? " opacity-70" : " hover:-translate-y-0.5 hover:shadow-lg")}>
-                  {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-40 w-full object-cover sm:h-44" /> : <div className={"grid h-32 place-items-center text-3xl " + (dark ? "bg-white/5 text-white/20" : "bg-[#f5eee5] text-[#d3a17e]")}>✳</div>}
-                  <div className="p-4"><div className="flex items-start justify-between gap-2"><h3 className="text-sm font-black">{item.name}</h3>{!item.is_available && <span className="shrink-0 rounded-full bg-[#f4e8e2] px-2 py-1 text-[9px] font-bold text-[#a75d43]">ناموجود</span>}</div>
-                    {item.description && <p className={"mt-2 min-h-10 text-[11px] leading-6 " + muted}>{item.description}</p>}
-                    <div className="mt-4 flex items-center justify-between border-t border-current/10 pt-3"><strong className={"text-xs " + accent}>{price(Number(item.price_toman))}</strong><span className={"text-[10px] " + muted}>{item.is_available ? "موجود" : "فعلاً قابل سفارش نیست"}</span></div>
-                  </div>
-                </article>)}
-              </div>
-            </section>;
-          })}
-          {unavailableItems.length > 0 && <p className={"text-[10px] " + muted}>اقلام ناموجود در انتهای دسته‌بندی خود نمایش داده می‌شوند.</p>}
-        </div>
+        <MenuOrdering
+          qrToken={data.qrToken ?? ""}
+          tableLabel={data.table?.label ?? ""}
+          orderingEnabled={Boolean(data.table && data.qrToken && data.settings.ordering_enabled)}
+          hasTableAccess={Boolean(data.table && data.qrToken)}
+          isOpen={data.hoursInfo.isOpen}
+          categories={data.categories}
+          items={data.items}
+          dark={dark}
+          mutedClass={muted}
+          cardClass={card}
+          accentClass={accent}
+        />
         <footer className={"mb-8 rounded-2xl border p-5 " + card}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-black">{data.restaurant.name}</p>{data.settings.address && <p className={"mt-1 text-[11px] " + muted}>{data.settings.address}</p>}</div><div className="flex flex-wrap gap-3 text-xs font-bold">{data.settings.contact_phone && <a href={"tel:" + data.settings.contact_phone} className={accent}>تماس با مجموعه</a>}{data.settings.map_url && <a href={data.settings.map_url} target="_blank" rel="noreferrer" className={accent}>مسیریابی ↗</a>}</div></div>
           <p className={"mt-4 border-t border-current/10 pt-3 text-center text-[10px] " + muted}>طراحی و مدیریت منو با Foodly</p>
         </footer>
-        {data.table && <div className="pb-8 text-center"><p className={"text-xs " + muted}>{data.settings.ordering_enabled ? "ثبت سفارش از این میز در مرحله بعد فعال می‌شود." : "ثبت سفارش در حال حاضر توسط مجموعه غیرفعال شده است."}</p></div>}
+        {data.table && !data.settings.ordering_enabled && <div className="pb-8 text-center"><p className={"text-xs " + muted}>ثبت سفارش در حال حاضر توسط مجموعه غیرفعال شده است.</p></div>}
       </>}
     </section>
   </main>;
