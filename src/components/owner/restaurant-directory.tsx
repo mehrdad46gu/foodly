@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 type RestaurantStatus =
@@ -184,7 +185,15 @@ export function RestaurantDirectory({
                 </div>
               </div>
 
-              <p className="mt-3 break-all font-mono text-[9px] text-[#a1a7aa]" dir="ltr">ID: {row.id}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="break-all font-mono text-[9px] text-[#a1a7aa]" dir="ltr">ID: {row.id}</p>
+                <Link
+                  href={`/owner/restaurants/${row.id}`}
+                  className="inline-flex min-h-10 items-center rounded-xl bg-[#202a32] px-4 text-[11px] font-bold text-white transition hover:bg-[#34434d]"
+                >
+                  مشاهدهٔ جزئیات رستوران
+                </Link>
+              </div>
             </article>
           ))}
 
