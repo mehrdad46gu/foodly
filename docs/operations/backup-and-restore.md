@@ -70,7 +70,7 @@ Do not use the Supabase service-role key, database password, or an unrestricted 
 
 Until both secrets exist, the scheduled workflow emits a warning and skips the API request. A skipped/unconfigured check is not evidence of a successful backup. After adding the secrets, run the workflow manually once and inspect the job summary.
 
-The 36-hour freshness threshold is intentionally stricter than a weekly check. Change it only after verifying the actual backup cadence and accepted RPO for the selected provider plan.
+The 36-hour freshness threshold is an operational stale-backup alarm with a 12-hour grace beyond a nominal daily cycle; it is not a guarantee that the actual RPO is 36 hours or less. The provisional RPO target remains 24 hours, but daily snapshot timing and provider scheduling can affect the achieved recovery point. A tighter RPO requires evaluating PITR and validating it in a restore drill. Do not promise the target until that drill measures it.
 
 API reference: https://supabase.com/docs/reference/api/v1-list-all-backups
 
