@@ -251,6 +251,7 @@ create trigger order_items_enqueue_ready_sms
   execute function private.enqueue_order_ready_sms_from_item();
 
 
+
 -- Customer order phones are user-entered and may not receive transactional SMS
 -- until a dedicated customer verification flow marks them as verified.
 create or replace function private.sync_order_sms_recipient_phone()
@@ -264,8 +265,48 @@ declare
 begin
   v_phone := case
     when new.customer_phone_verified_at is not null
-      and new.customer_phone_e164 ~ '^\\+[1-9][0-9]{7,14} Its rows are copied to the common outbox; unverified owner phones
+      and new.customer_phone_e164 ~ '^\+[1-9][0-9]{7,14}$'
+    then new.customer_phone_e164
+    else null
+  end;
+
+  update public.sms_outbox o
+  set recipient_phone_e164 = v_phone,
+      status = case when v_phone is null then 'suppressed' else 'pending' end,
+      available_at = case
+        when v_phone is null then o.available_at
+        else greatest(o.scheduled_for, now())
+      end,
+      last_error_code = case
+        when v_phone is null then 'recipient_phone_unverified'
+        else null
+      end,
+      updated_at = now()
+  where o.order_id = new.id
+    and o.event_type in ('order_confirmed', 'order_ready')
+    and o.status in ('pending', 'suppressed')
+    and new.status in ('confirmed', 'preparing', 'delivered');
+
+  return new;
+end;
+$sync_order_phone$;
+
+revoke all on function private.sync_order_sms_recipient_phone()
+  from public, anon, authenticated, service_role;
+
+create trigger orders_sync_sms_recipient_phone
+  after update of customer_phone_e164, customer_phone_verified_at on public.orders
+  for each row
+  when (
+    old.customer_phone_e164 is distinct from new.customer_phone_e164
+    or old.customer_phone_verified_at is distinct from new.customer_phone_verified_at
+  )
+  execute function private.sync_order_sms_recipient_phone();
+
+-- The existing subscription_reminder_jobs table remains the authoritative
+-- schedule. Its rows are copied to the common outbox; unverified owner phones
 -- are suppressed instead of being sent to an unverified destination.
+
 create or replace function private.sync_subscription_reminder_sms_outbox()
 returns trigger
 language plpgsql
