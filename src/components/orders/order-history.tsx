@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type OrderStatus = "registered" | "confirmed" | "preparing" | "delivered" | "rejected" | "cancelled";
 type RecoveredOrder = {
@@ -17,7 +17,7 @@ type RecoveredOrder = {
   access_token: string;
 };
 
-type HistoryEntry = Omit<RecoveredOrder, "access_token">;
+type HistoryEntry = Omit<RecoveredOrder, "access_token">;\ntype LocalHistoryResponse = { orders?: HistoryEntry[] };\nconst orderHistoryStorageKey = "foodly-orders-index:v1";\nconst orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const statusLabels: Record<OrderStatus, string> = {
   registered: "در انتظار تأیید",
@@ -47,9 +47,53 @@ export function OrderHistory() {
   const [code, setCode] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [orders, setOrders] = useState<HistoryEntry[]>([]);
+  const [localLoading, setLocalLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadBrowserHistory() {
+      try {
+        const raw = window.localStorage.getItem(orderHistoryStorageKey);
+        const parsed: unknown = raw ? JSON.parse(raw) : [];
+        const ids = Array.isArray(parsed)
+          ? [...new Set(parsed.filter((id): id is string => typeof id === "string" && orderIdPattern.test(id)))].slice(-50)
+          : [];
+        const entries = ids
+          .map((orderId) => ({
+            order_id: orderId,
+            customer_access_token: window.localStorage.getItem("foodly-order:" + orderId),
+          }))
+          .filter((entry): entry is { order_id: string; customer_access_token: string } =>
+            typeof entry.customer_access_token === "string" &&
+            /^[a-f0-9]{64}$/i.test(entry.customer_access_token)
+          );
+
+        if (entries.length === 0) return;
+
+        const response = await fetch("/api/orders/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orders: entries }),
+          cache: "no-store",
+        });
+        const result = await response.json() as LocalHistoryResponse & { error?: string };
+        if (active && response.ok && Array.isArray(result.orders)) {
+          setOrders(result.orders);
+        }
+      } catch {
+        // A missing or unavailable local history does not prevent OTP recovery.
+      } finally {
+        if (active) setLocalLoading(false);
+      }
+    }
+
+    void loadBrowserHistory();
+    return () => { active = false; };
+  }, []);
 
   async function startRecovery(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,7 +114,6 @@ export function OrderHistory() {
       }
       setChallengeId(result.challengeId);
       setCode("");
-      setOrders([]);
       setNotice(result.message ?? "در صورت امکان، کد تأیید ارسال شده است.");
     } catch {
       setError("ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.");
@@ -100,20 +143,36 @@ export function OrderHistory() {
       const saved: HistoryEntry[] = [];
       for (const order of result.orders) {
         if (
-          !/^[0-9a-f-]{36}$/i.test(order.order_id) ||
+          !orderIdPattern.test(order.order_id) ||
           !/^[a-f0-9]{64}$/i.test(order.access_token)
         ) continue;
 
         try {
           window.localStorage.setItem("foodly-order:" + order.order_id, order.access_token);
-          const { access_token: _accessToken, ...entry } = order;
-          saved.push(entry);
+          saved.push({
+            order_id: order.order_id,
+            order_number: order.order_number,
+            local_order_date: order.local_order_date,
+            status: order.status,
+            total_toman: order.total_toman,
+            created_at: order.created_at,
+            table_label: order.table_label,
+            restaurant_name: order.restaurant_name,
+            restaurant_slug: order.restaurant_slug,
+          });
         } catch {
           setError("فضای ذخیره‌سازی مرورگر در دسترس نیست؛ تنظیمات مرورگر را بررسی کنید.");
           return;
         }
       }
 
+      const rawHistory = window.localStorage.getItem(orderHistoryStorageKey);
+      const previousHistory: unknown = rawHistory ? JSON.parse(rawHistory) : [];
+      const previousIds = Array.isArray(previousHistory)
+        ? previousHistory.filter((id): id is string => typeof id === "string" && orderIdPattern.test(id))
+        : [];
+      const nextIds = [...new Set([...previousIds, ...saved.map((order) => order.order_id)])].slice(-50);
+      window.localStorage.setItem(orderHistoryStorageKey, JSON.stringify(nextIds));
       setOrders(saved);
       setChallengeId("");
       setCode("");
@@ -145,8 +204,9 @@ export function OrderHistory() {
           </div>
 
           <div className="space-y-5 p-5 sm:p-8">
-            {!challengeId && orders.length === 0 && (
+            {!challengeId && (
               <form onSubmit={startRecovery} className="space-y-4">
+                <p className="text-xs font-black text-[#58656d]">بازیابی سفارش‌ها با شماره همراه</p>
                 <label className="block text-xs font-bold text-[#58656d]">
                   شماره همراه
                   <input
@@ -199,10 +259,12 @@ export function OrderHistory() {
             {error && <p role="alert" className="rounded-xl bg-[#fff0e9] p-4 text-xs leading-6 text-[#a64c2a]">{error}</p>}
             {notice && <p role="status" className="rounded-xl bg-[#f1f7f0] p-4 text-xs leading-6 text-[#55765b]">{notice}</p>}
 
+            {localLoading && <p className="text-[10px] text-[#90999e]">در حال بررسی سفارش‌های ذخیره‌شده در این مرورگر...</p>}
+
             {orders.length > 0 && (
               <section className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-black">سفارش‌های بازیابی‌شده</h2>
+                  <h2 className="text-sm font-black">تاریخچه سفارش‌ها</h2>
                   <span className="text-[10px] text-[#92999e]">حداکثر ۵۰ سفارش اخیر</span>
                 </div>
                 {orders.map((order) => (
