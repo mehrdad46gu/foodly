@@ -15,13 +15,6 @@ jobs:
     name: Read-only staging browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      FOODLY_STAGING_BASE_URL: ${{ secrets.FOODLY_STAGING_BASE_URL }}
-      FOODLY_STAGING_PUBLIC_MENU_PATH: ${{ vars.FOODLY_STAGING_PUBLIC_MENU_PATH }}
-      FOODLY_STAGING_MANAGER_STORAGE_STATE_B64: ${{ secrets.FOODLY_STAGING_MANAGER_STORAGE_STATE_B64 }}
-      FOODLY_STAGING_CASHIER_STORAGE_STATE_B64: ${{ secrets.FOODLY_STAGING_CASHIER_STORAGE_STATE_B64 }}
-      FOODLY_STAGING_STATION_STORAGE_STATE_B64: ${{ secrets.FOODLY_STAGING_STATION_STORAGE_STATE_B64 }}
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -41,5 +34,10 @@ jobs:
 
       - name: Run read-only staging checks
         env:
+          FOODLY_STAGING_BASE_URL: ${{ secrets.FOODLY_STAGING_BASE_URL }}
+          FOODLY_STAGING_PUBLIC_MENU_PATH: ${{ vars.FOODLY_STAGING_PUBLIC_MENU_PATH }}
+          FOODLY_STAGING_MANAGER_STORAGE_STATE_B64: ${{ secrets.FOODLY_STAGING_MANAGER_STORAGE_STATE_B64 }}
+          FOODLY_STAGING_CASHIER_STORAGE_STATE_B64: ${{ secrets.FOODLY_STAGING_CASHIER_STORAGE_STATE_B64 }}
+          FOODLY_STAGING_STATION_STORAGE_STATE_B64: ${{ secrets.FOODLY_STAGING_STATION_STORAGE_STATE_B64 }}
           PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/foodly-staging-check/node_modules/playwright/index.mjs
         run: node scripts/check-staging-responsive.mjs
