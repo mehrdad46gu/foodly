@@ -1,5 +1,3 @@
-"use client";
-
 import { PublicMenu } from "@/components/menu/public-menu";
 
 const categories = [
