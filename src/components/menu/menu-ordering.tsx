@@ -149,16 +149,11 @@ export function MenuOrdering({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState<OrderAttempt | null>(null);
-  const [cartReady, setCartReady] = useState(false);
+  const [cartReady, setCartReady] = useState(previewMode);
   const [previewOrderComplete, setPreviewOrderComplete] = useState(false);
 
   useEffect(() => {
-    if (previewMode) {
-      setCart([]);
-      setAttempt(null);
-      setCartReady(true);
-      return;
-    }
+    if (previewMode) return;
     let active = true;
     const timer = window.setTimeout(() => {
       if (!active) return;
