@@ -31,7 +31,8 @@ const errors: Record<string, string> = {
   "payment-review-pending": "یک پرداخت پیشین نیازمند بررسی است؛ تا تعیین تکلیف آن پرداخت تازه‌ای آغاز نمی‌شود.",
   "refund-review-pending": "درخواست بازپرداخت شما در حال بررسی است؛ تا پایان بررسی پرداخت تازه‌ای آغاز نمی‌شود.",
   "staff-account": "این حساب به‌عنوان کارمند به رستوران دیگری متصل است و برای خرید اشتراک مستقل قابل استفاده نیست.",
-  "payment-pending": "یک پرداخت اشتراک هنوز در جریان است. برای جلوگیری از دوبار پرداخت، تا مشخص‌شدن نتیجه همان تراکنش، پرداخت دیگری آغاز نمی‌شود."
+  "payment-pending": "یک پرداخت اشتراک هنوز در جریان است. برای جلوگیری از دوبار پرداخت، تا مشخص‌شدن نتیجه همان تراکنش، پرداخت دیگری آغاز نمی‌شود.",
+  "payment-disabled": "پرداخت آنلاین هنوز فعال نشده است. در حال حاضر فقط می‌توانید اطلاعات اشتراک را مشاهده کنید.",
 };
 
 function toman(value: number): string {
@@ -41,6 +42,8 @@ function toman(value: number): string {
 export default async function SubscribePage({ searchParams }: Props) {
   const { error } = await searchParams;
   const supabase = await createSupabaseServerClient();
+  const paymentGatewayEnabled = process.env.FOODLY_PAYMENT_GATEWAY_ENABLED === "true";
+
   const { data: plansData } = await supabase
     .from("subscription_plans")
     .select("id, code, title, duration_months, price_toman, discount_percent")
@@ -113,7 +116,11 @@ export default async function SubscribePage({ searchParams }: Props) {
                     <label className="mb-2 block text-xs font-semibold text-[#5b666e]" htmlFor={"coupon-" + plan.id}>کد تخفیف (اختیاری)</label>
                     <input id={"coupon-" + plan.id} name="coupon_code" type="text" maxLength={32} placeholder="کد تخفیف" className="min-h-11 w-full rounded-xl border border-[#e7e0d7] bg-[#fffdfa] px-3 text-sm uppercase outline-none focus:border-[#ef783d]" dir="ltr" />
                   </div>
-                  <button type="submit" className="min-h-12 w-full rounded-xl bg-[#ef783d] px-4 text-sm font-bold text-white transition hover:bg-[#dc672e]">ادامه به پرداخت</button>
+                  {paymentGatewayEnabled ? (
+                    <button type="submit" className="min-h-12 w-full rounded-xl bg-[#ef783d] px-4 text-sm font-bold text-white transition hover:bg-[#dc672e]">ادامه به پرداخت</button>
+                  ) : (
+                    <button type="button" disabled className="min-h-12 w-full cursor-not-allowed rounded-xl bg-[#e8ddd4] px-4 text-sm font-bold text-[#9b8f85]">پرداخت آنلاین به‌زودی فعال می‌شود</button>
+                  )}
                 </form>
               </article>
             ))}
