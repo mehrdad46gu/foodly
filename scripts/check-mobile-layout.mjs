@@ -276,6 +276,7 @@ async function runBrowserChecks() {
         }
       }
     }
+    await checkDigitalMenuInteractions(browser, baseUrl, failures);
   } finally {
     await browser.close();
   }

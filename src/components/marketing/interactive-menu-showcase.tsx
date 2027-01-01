@@ -19,7 +19,7 @@ type MenuItem = {
 const categories = ["پیشنهادهای نارنج", "قهوه گرم", "نوشیدنی سرد", "غذای اصلی", "صبحانه", "دسر"];
 
 const items: MenuItem[] = [
-  { id: 1, name: "لاته کاراملی", category: "قهوه گرم", price: 125000, description: "اسپرسو تازه، شیر بخار داده‌شده و کارامل دست‌ساز", image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=700&q=85", badge: "محبوب", available: true, featured: true, prep: "۵ تا ۷ دقیقه" },
+  { id: 1, name: "لاته کاراملی", category: "قهوه گرم", price: 125000, description: "اسپرسو تازه، شیر بخار داده‌شده و کارامل دست‌ساز", image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=700&q=85", badge: "پیشنهاد نارنج", available: true, featured: true, prep: "۵ تا ۷ دقیقه" },
   { id: 2, name: "پاستا آلفردو", category: "غذای اصلی", price: 285000, description: "سس آلفردو، قارچ تازه و پنیر پارمزان", image: "https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&w=700&q=85", badge: "پیشنهاد سرآشپز", available: true, featured: true, prep: "۱۵ تا ۲۰ دقیقه" },
   { id: 3, name: "آیس لاته", category: "نوشیدنی سرد", price: 135000, description: "اسپرسو دوبل با شیر سرد و یخ", image: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=700&q=85", badge: "خنک و تازه", available: true, featured: true, prep: "۵ دقیقه" },
   { id: 4, name: "کاپوچینو", category: "قهوه گرم", price: 110000, description: "اسپرسو با فوم شیر لطیف و بافت مخملی", image: "https://images.unsplash.com/photo-1534778101976-628275a6f7c5?auto=format&fit=crop&w=700&q=85", badge: "کلاسیک", available: true, prep: "۵ دقیقه" },
