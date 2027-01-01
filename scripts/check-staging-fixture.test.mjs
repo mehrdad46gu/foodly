@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [fixture, ciWorkflow, config, render, deployWorkflow] = await Promise.all([
+const [fixture, ciWorkflow, config, render, deployWorkflow, pathQuery] = await Promise.all([
   readFile(new URL("../supabase/seed/staging.sql", import.meta.url), "utf8"),
   readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8"),
   readFile(new URL("../supabase/config.toml", import.meta.url), "utf8"),
   readFile(new URL("../render.yaml", import.meta.url), "utf8"),
   readFile(new URL("../.github/workflows/staging-database-setup.yml", import.meta.url), "utf8"),
+  readFile(new URL("../supabase/seed/staging-path.sql", import.meta.url), "utf8"),
 ]);
 
 test("Staging SQL uses only the synthetic Auth identity and synthetic restaurant slug", () => {
@@ -31,6 +32,14 @@ test("CI executes the staging fixture only against the isolated local database",
   assert.match(ciWorkflow, /supabase db query --file supabase\/seed\/staging-test-owner\.sql/);
   assert.match(ciWorkflow, /supabase db query --file supabase\/seed\/staging\.sql/);
   assert.match(ciWorkflow, /supabase db query --file supabase\/seed\/staging-assert\.sql/);
+  assert.match(ciWorkflow, /supabase db query --file supabase\/seed\/staging-path\.sql/);
+});
+
+test("Staging fixture, assertion and path query are single-statement files", () => {
+  assert.match(fixture.trimEnd(), /\$foodly_staging_fixture\$;$/);
+  assert.match(pathQuery.trim(), /^select[\s\S]*;$/i);
+  assert.doesNotMatch(fixture, /\nselect\s+['"]\/menu\//i);
+  assert.doesNotMatch(pathQuery, /\b(insert|update|delete|do)\b/i);
 });
 
 test("Render Blueprint deploys a free Frankfurt service from the staging branch", () => {
