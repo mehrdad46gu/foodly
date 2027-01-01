@@ -52,6 +52,10 @@ async function startSmsOtp(
   phone: string,
   identifierHash?: string,
 ) {
+  if (process.env.FOODLY_SMS_OTP_ENABLED !== "true") {
+    redirect(flow === "login" ? "/login?error=otp-unavailable" : "/auth/recover?error=otp-unavailable");
+  }
+
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithOtp({
     phone,
