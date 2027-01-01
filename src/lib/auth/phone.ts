@@ -1,6 +1,4 @@
-export type LoginIdentifier =
-  | { kind: "email"; value: string }
-  | { kind: "phone"; value: string };
+export type LoginIdentifier = { kind: "phone"; value: string };
 
 export function normalizePhoneNumber(input: string): string | null {
   const cleaned = input.trim().replace(/[\s()-]/g, "");
