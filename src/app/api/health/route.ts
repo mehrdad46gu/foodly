@@ -23,8 +23,12 @@ export async function GET() {
     try {
       const parsed = new URL(supabaseUrl);
       hasValidSupabaseUrl =
-        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-        parsed.hostname.length > 0;
+        parsed.protocol === (process.env.NODE_ENV === "production" ? "https:" : parsed.protocol) &&
+        parsed.hostname.length > 0 &&
+        !parsed.username &&
+        !parsed.password &&
+        !parsed.search &&
+        !parsed.hash;
     } catch {
       hasValidSupabaseUrl = false;
     }
