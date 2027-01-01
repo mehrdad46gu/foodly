@@ -3,6 +3,7 @@ import { MenuOrdering } from "@/components/menu/menu-ordering";
 import { verifyReservationAccessAction } from "@/app/menu/actions";
 
 type PublicMenuProps = {
+  previewMode?: boolean;
   data: {
     restaurant: { name: string; slug: string };
     settings: { public_description: string; logo_url: string | null; cover_url: string | null; address: string; contact_phone: string | null; map_url: string | null; active_theme: string; menu_sort_mode: string; ordering_enabled: boolean };
@@ -18,7 +19,7 @@ type PublicMenuProps = {
 };
 const price = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
 
-export function PublicMenu({ data }: PublicMenuProps) {
+export function PublicMenu({ data, previewMode = false }: PublicMenuProps) {
   const dark = data.settings.active_theme === "midnight";
   const minimal = data.settings.active_theme === "minimal";
   const page = dark ? "bg-[#182233] text-white" : minimal ? "bg-white text-[#202a32]" : "bg-[#fbf6ef] text-[#202a32]";
@@ -26,7 +27,7 @@ export function PublicMenu({ data }: PublicMenuProps) {
   const card = dark ? "border-white/10 bg-white/[0.05]" : "border-[#ebe5dc] bg-white";
   const accent = dark ? "text-[#f5b27d]" : "text-[#d66b37]";
 
-  return <main className={"min-h-screen " + page}>
+  return <main className={(previewMode ? "min-h-full " : "min-h-screen ") + page}>
     <header className="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-7">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className={"text-lg font-black tracking-tight " + (dark ? "text-white" : "text-[#202a32]")}>foodly<span className="text-[#f0783c]">.</span></Link>
@@ -81,6 +82,7 @@ export function PublicMenu({ data }: PublicMenuProps) {
           mutedClass={muted}
           cardClass={card}
           accentClass={accent}
+          previewMode={previewMode}
         />
         {data.reviews.length > 0 && <section className={"my-8 rounded-[1.5rem] border p-5 sm:p-7 " + card}>
           <div className="flex flex-wrap items-end justify-between gap-3">
