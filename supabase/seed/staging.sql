@@ -250,21 +250,3 @@ begin
       is_active = true;
 end;
 $foodly_staging_fixture$;
-
-select
-  '/menu/' || r.slug || '/' || q.token as public_menu_path,
-  'STG-01' as synthetic_table_label,
-  'Foodly Staging Cafe' as synthetic_restaurant
-from public.restaurants r
-join public.table_qr_codes q
-  on q.restaurant_id = r.id
-join public.restaurant_members rm
-  on rm.restaurant_id = r.id
-where rm.user_id = (
-  select u.id from auth.users u
-  where lower(u.email) = 'foodly-staging-owner@example.com'
-  limit 1
-)
-  and rm.role = 'manager'
-  and q.is_active
-  and q.token like '______%';
