@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { createHmac } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { createFoodlyOwnerSession, hasFoodlyOwnerSession, verifyFoodlyOwnerPassword } from "@/lib/subscriptions/owner-auth";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { clearLoginFailures, hashRateLimitValue, recordLoginFailure } from "@/lib/auth/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -20,28 +19,45 @@ async function ownerLoginAction(formData: FormData): Promise<void> {
   const requestHeaders = await headers();
   const forwardedIp = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
   const sourceIp = forwardedIp || requestHeaders.get("x-real-ip") || "unknown";
-  const identifierHash = hashRateLimitValue("foodly-central-owner");
-  const sourceHash = hashRateLimitValue(sourceIp);
+  let identifierHash: string;
+  let sourceHash: string;
+  let loginRequiresOtp: (identifierHash: string, sourceHash: string) => Promise<boolean>;
 
   try {
-    const { loginRequiresOtp } = await import("@/lib/auth/rate-limit");
-    if (await loginRequiresOtp(identifierHash, sourceHash)) {
-      redirectToError("locked");
-    }
-    const valid = await verifyFoodlyOwnerPassword(password);
-    if (!valid) {
-      const result = await recordLoginFailure(identifierHash, sourceHash);
-      redirectToError(result.otpRequired || result.attemptCount >= 3 ? "locked" : "credentials");
-    }
-    await clearLoginFailures(identifierHash);
-    await createFoodlyOwnerSession();
+    identifierHash = hashRateLimitValue("foodly-central-owner");
+    sourceHash = hashRateLimitValue(sourceIp);
+    ({ loginRequiresOtp } = await import("@/lib/auth/rate-limit"));
+    if (await loginRequiresOtp(identifierHash, sourceHash)) redirectToError("locked");
   } catch (error) {
     if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
     redirectToError("security");
   }
 
-  const ownerId = process.env.FOODLY_OWNER_USER_ID?.trim();
-  if (!ownerId) redirectToError("security");
+  let valid = false;
+  try {
+    valid = await verifyFoodlyOwnerPassword(password);
+  } catch {
+    redirectToError("security");
+  }
+
+  if (!valid) {
+    try {
+      const result = await recordLoginFailure(identifierHash!, sourceHash!);
+      redirectToError(result.otpRequired || result.attemptCount >= 3 ? "locked" : "credentials");
+    } catch (error) {
+      if (error instanceof Error && error.message === "NEXT_REDIRECT") throw error;
+      redirectToError("security");
+    }
+  }
+
+  try {
+    await clearLoginFailures(identifierHash!);
+    await createFoodlyOwnerSession();
+  } catch {
+    redirectToError("security");
+  }
+
+  if (!process.env.FOODLY_OWNER_USER_ID?.trim()) redirectToError("security");
   redirect("/owner");
 }
 
@@ -56,9 +72,7 @@ export default async function OwnerAccessPage({ params, searchParams }: Props) {
 
   const supplied = Buffer.from(accessKey, "utf8");
   const expected = Buffer.from(expectedKey, "utf8");
-  if (!createHmac("sha256", process.env.FOODLY_OWNER_SESSION_SECRET ?? "invalid-owner-secret").update(supplied).digest().equals(
-    createHmac("sha256", process.env.FOODLY_OWNER_SESSION_SECRET ?? "invalid-owner-secret").update(expected).digest()
-  )) notFound();
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) notFound();
 
   if (await hasFoodlyOwnerSession()) redirect("/owner");
   const { error } = await searchParams;
