@@ -123,7 +123,7 @@ export async function loginAction(formData: FormData): Promise<void> {
     }
 
     if (result.otpRequired || result.attemptCount >= 3) {
-      const phone = await findVerifiedPhoneForIdentifier(identifier);
+      const phone = await findVerifiedPhoneForIdentifier(phoneIdentifier);
       if (!phone) redirect("/login?error=otp-unavailable");
       await startSmsOtp("login", phone, identifierHash);
     }
