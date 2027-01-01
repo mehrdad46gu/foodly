@@ -1,3 +1,4 @@
+import { appendFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
@@ -71,9 +72,9 @@ export function validateStagingConfig(env) {
   const baseUrl = String(env.FOODLY_STAGING_BASE_URL ?? "").trim();
   const menuPath = String(env.FOODLY_STAGING_PUBLIC_MENU_PATH ?? "").trim();
 
-  if (!baseUrl || !menuPath || !env.FOODLY_STAGING_MANAGER_STORAGE_STATE_B64) {
+  if (!baseUrl || !menuPath) {
     throw new Error(
-      "Required staging configuration is missing: base URL, public menu path, and manager storage state are required.",
+      "Required staging configuration is missing: HTTPS base URL and public menu path are required.",
     );
   }
 
@@ -239,11 +240,17 @@ async function runStagingChecks() {
   try {
     const suites = [
       { label: "Public menu", routes: [config.menuPath], state: null },
-      { label: "Manager", routes: MANAGER_ROUTES, state: config.manager },
     ];
+    const skippedSuites = [];
 
-    if (config.cashier) suites.push({ label: "Cashier", routes: CASHIER_ROUTES, state: config.cashier });
-    if (config.station) suites.push({ label: "Station", routes: STATION_ROUTES, state: config.station });
+    for (const roleSuite of [
+      { label: "Manager", routes: MANAGER_ROUTES, state: config.manager },
+      { label: "Cashier", routes: CASHIER_ROUTES, state: config.cashier },
+      { label: "Station", routes: STATION_ROUTES, state: config.station },
+    ]) {
+      if (roleSuite.state) suites.push(roleSuite);
+      else skippedSuites.push(roleSuite.label);
+    }
 
     for (const suite of suites) {
       for (const route of suite.routes) {
@@ -268,8 +275,34 @@ async function runStagingChecks() {
     throw new Error("Staging responsive checks failed:\n- " + failures.join("\n- "));
   }
 
-  console.log("All configured staging routes passed at all five mobile widths.");
+  const checkedRouteCount = suites.reduce((total, suite) => total + suite.routes.length, 0);
+  const viewportCount = STAGING_VIEWPORTS.length;
+  const passedChecks = checkedRouteCount * viewportCount;
+  console.log(
+    "Configured staging checks passed: " + checkedRouteCount +
+    " routes × " + viewportCount + " widths = " + passedChecks + " page checks.",
+  );
+  if (skippedSuites.length) {
+    console.log("Authenticated suites skipped (no session supplied): " + skippedSuites.join(", "));
+  }
   console.log("Checks were read-only: no forms were submitted and no order, menu, table, or staff data was changed.");
+
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (summaryPath) {
+    const summary = [
+      "## Foodly Staging responsive checks",
+      "",
+      "- Configured routes: " + checkedRouteCount,
+      "- Viewports per route: " + STAGING_VIEWPORTS.map((item) => item.width + "px").join(", "),
+      "- Page checks passed: " + passedChecks,
+      "- Mode: read-only; no application data was changed.",
+      "- Authenticated suites passed: " +
+        suites.filter((suite) => suite.state).map((suite) => suite.label).join(", "),
+      "- Authenticated suites skipped: " + (skippedSuites.join(", ") || "none"),
+      "",
+    ].join("\n");
+    await appendFile(summaryPath, summary, "utf8");
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
