@@ -18,7 +18,7 @@ export default async function RecoveryPage({ searchParams }: RecoveryPageProps) 
     >
       {error && (
         <p role="alert" className="mt-6 rounded-xl border border-[#f1c8b7] bg-[#fff5f0] px-4 py-3 text-sm leading-7 text-[#a44726]">
-          شماره یا درخواست را بررسی کنید و دوباره تلاش کنید.
+          {error === "otp-unavailable" ? "بازیابی تا اتصال سرویس پیامک فعال نمی‌شود." : "شماره یا درخواست را بررسی کنید و دوباره تلاش کنید."}
         </p>
       )}
       {smsOtpEnabled ? (
