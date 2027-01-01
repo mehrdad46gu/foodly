@@ -1,21 +1,27 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { requireVerifiedAccount } from "@/lib/subscriptions/session";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { hasFoodlyOwnerSession } from "@/lib/subscriptions/owner-auth";
 
 export async function requireFoodlyOwner() {
-  const account = await requireVerifiedAccount();
-  const ownerId = process.env.FOODLY_OWNER_USER_ID?.trim();
-
-  if (!ownerId || account.userId !== ownerId) {
+  if (!(await hasFoodlyOwnerSession())) {
     redirect("/no-access");
   }
 
-  const { data: assurance, error: assuranceError } =
-    await account.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (assuranceError || assurance?.currentLevel !== "aal2") {
-    redirect("/no-access?reason=mfa-required");
+  const ownerId = process.env.FOODLY_OWNER_USER_ID?.trim();
+  if (!ownerId) redirect("/no-access");
+
+  const admin = createSupabaseAdminClient();
+  const { data: profile, error } = await admin
+    .from("profiles")
+    .select("id, full_name, account_status")
+    .eq("id", ownerId)
+    .maybeSingle();
+
+  if (error || !profile || profile.account_status !== "active") {
+    redirect("/no-access");
   }
 
-  return account;
+  return { admin, profile, userId: ownerId };
 }
