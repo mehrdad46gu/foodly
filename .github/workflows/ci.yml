@@ -61,6 +61,9 @@ jobs:
       - name: Test Staging fixture safety rules
         run: npm run test:staging-fixture
 
+      - name: Test private owner access safeguards
+        run: npm run test:owner-access
+
       - name: Test encrypted backup archive and PostgreSQL backup pipeline
         run: |
           sudo apt-get update
