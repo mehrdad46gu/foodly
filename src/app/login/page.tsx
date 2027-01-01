@@ -7,7 +7,7 @@ type LoginPageProps = {
 };
 
 const errors: Record<string, string> = {
-  "invalid-input": "شماره تلفن یا ایمیل را بررسی کنید.",
+  "invalid-input": "شماره تلفن معتبر وارد کنید.",
   "password-required": "این دستگاه قبلاً تأیید شده است؛ برای ورود رمز عبور لازم است.",
   credentials: "اطلاعات ورود صحیح نیست.",
   "device-limit": "این حساب هم‌اکنون روی پنج دستگاه فعال است. ابتدا یکی از نشست‌های قبلی را خارج کنید.",
@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <AuthShell
       eyebrow="پنل مدیریت Foodly"
       title="ورود به حساب"
-      description="با شماره تلفن یا ایمیل ثبت‌شده و رمز عبور وارد شوید."
+      description="با شماره تلفن ثبت‌شده و رمز عبور وارد شوید."
     >
       {error && (
         <p role="alert" className="mt-6 rounded-xl border border-[#f1c8b7] bg-[#fff5f0] px-4 py-3 text-sm leading-7 text-[#a44726]">
@@ -41,16 +41,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
       <form action={loginAction} className="mt-7 space-y-5">
         <div>
-          <label htmlFor="identifier" className="mb-2 block text-sm font-bold text-[#37424b]">شماره تلفن یا ایمیل</label>
+          <label htmlFor="identifier" className="mb-2 block text-sm font-bold text-[#37424b]">شماره تلفن</label>
           <input
             id="identifier"
             name="identifier"
             type="text"
-            inputMode="text"
+            inputMode="tel"
             autoComplete="username"
             required
-            maxLength={254}
-            placeholder="مثلاً 0912... یا name@example.com"
+            maxLength={20}
+            placeholder="مثلاً 0912..."
             className="min-h-12 w-full rounded-xl border border-[#e7e0d7] bg-[#fffdfa] px-4 text-left text-sm outline-none transition focus:border-[#ef783d] focus:ring-4 focus:ring-[#ef783d]/10"
             dir="ltr"
           />
