@@ -73,7 +73,10 @@ export default function HomePage() {
           <Link className="transition hover:text-[#d96630]" href="#workflow">نحوه کار</Link>
           <Link className="transition hover:text-[#d96630]" href="#about">درباره Foodly</Link>
         </nav>
-        <Link href="#features" className="rounded-full border border-[#e9d7ca] bg-white px-4 py-2.5 text-xs font-bold text-[#a94d25] transition hover:border-[#f0783c] hover:bg-[#fff5ef] sm:px-5 sm:text-sm">آشنایی با امکانات</Link>
+        <div className="flex items-center gap-2">
+          <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#ef783d] px-4 text-xs font-bold text-white shadow-[0_8px_20px_rgba(239,120,61,0.2)] transition hover:bg-[#dc672e] sm:min-h-11 sm:px-5 sm:text-sm">ورود به پنل</Link>
+          <Link href="#features" className="inline-flex min-h-10 items-center justify-center rounded-full border border-[#e9d7ca] bg-white px-4 text-xs font-bold text-[#a94d25] transition hover:border-[#f0783c] hover:bg-[#fff5ef] sm:min-h-11 sm:px-5 sm:text-sm">امکانات</Link>
+        </div>
       </header>
 
       <section className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-10 sm:px-8 sm:pb-28 sm:pt-16 lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:px-10">
@@ -86,8 +89,8 @@ export default function HomePage() {
             Foodly منوی دیجیتال، میزها و روند سفارش داخل مجموعه را در یک محیط یکپارچه قرار می‌دهد؛ از اسکن QR مشتری تا مدیریت سفارش در صندوق و ایستگاه‌های آماده‌سازی.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="#features" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#ef783d] px-7 text-sm font-bold text-white shadow-[0_12px_28px_rgba(239,120,61,0.25)] transition hover:-translate-y-0.5 hover:bg-[#dc672e]">امکانات Foodly را ببینید <span aria-hidden="true" className="mr-2 text-lg">←</span></Link>
-            <Link href="#workflow" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#e8e1d8] bg-white px-7 text-sm font-bold text-[#3b4650] transition hover:border-[#d8bba8] hover:bg-[#fffdf9]">نحوه کار</Link>
+            <Link href="/login" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#ef783d] px-7 text-sm font-bold text-white shadow-[0_12px_28px_rgba(239,120,61,0.25)] transition hover:-translate-y-0.5 hover:bg-[#dc672e]">ورود مدیران و کارکنان <span aria-hidden="true" className="mr-2 text-lg">←</span></Link>
+            <Link href="#features" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#e8e1d8] bg-white px-7 text-sm font-bold text-[#3b4650] transition hover:border-[#d8bba8] hover:bg-[#fffdf9]">مشاهده امکانات</Link>
           </div>
           <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-[#e9e2d8] pt-6 text-xs font-medium text-[#7d858b]">
             <span className="inline-flex items-center gap-2"><span className="text-[#df713b]">✓</span> بدون نصب برنامه برای مشتری</span>
@@ -142,7 +145,10 @@ export default function HomePage() {
 
       <footer className="border-t border-[#e9e2d8] bg-[#f7f3ec]">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <FoodlyLogo />
+          <div className="flex items-center gap-5">
+            <FoodlyLogo />
+            <Link href="/login" className="text-xs font-bold text-[#bd5c2f] transition hover:text-[#e66f37]">ورود به پنل</Link>
+          </div>
           <p className="text-xs text-[#818990]">© {new Date().getFullYear()} Foodly. تمامی حقوق محفوظ است.</p>
         </div>
       </footer>
