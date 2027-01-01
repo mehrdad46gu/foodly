@@ -17,6 +17,10 @@ const cookieOptions = {
 };
 
 export async function startRegistrationAction(formData: FormData): Promise<void> {
+  if (process.env.FOODLY_SMS_OTP_ENABLED !== "true") {
+    redirect("/register?error=otp-unavailable");
+  }
+
   const phone = normalizePhoneNumber(String(formData.get("phone") ?? ""));
   if (!phone) redirect("/register?error=invalid-phone");
 
