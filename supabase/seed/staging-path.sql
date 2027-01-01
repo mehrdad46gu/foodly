@@ -1,4 +1,3 @@
--- A single read-only SELECT; the returned token is a public menu locator, not an auth secret.
 select
   '/menu/' || r.slug || '/' || q.token as public_menu_path,
   'STG-01' as synthetic_table_label,
