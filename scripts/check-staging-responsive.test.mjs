@@ -38,6 +38,34 @@ test("accepts a valid HTTPS staging configuration", () => {
   assert.equal(config.station, null);
 });
 
+test("allows public-menu-only checks while authenticated OTP is intentionally unavailable", () => {
+  const { manager, cashier, station, menuPath } = validateStagingConfig({
+    FOODLY_STAGING_BASE_URL: validEnv.FOODLY_STAGING_BASE_URL,
+    FOODLY_STAGING_PUBLIC_MENU_PATH: validEnv.FOODLY_STAGING_PUBLIC_MENU_PATH,
+  });
+  assert.equal(menuPath, "/menu/test-cafe");
+  assert.equal(manager, null);
+  assert.equal(cashier, null);
+  assert.equal(station, null);
+});
+
+test("keeps authenticated role checks opt-in when valid staging sessions are supplied", () => {
+  const config = validateStagingConfig(validEnv);
+  assert.ok(config.manager);
+  assert.equal(config.cashier, null);
+  assert.equal(config.station, null);
+});
+
+test("rejects malformed optional authenticated staging sessions", () => {
+  assert.throws(
+    () => validateStagingConfig({
+      ...validEnv,
+      FOODLY_STAGING_MANAGER_STORAGE_STATE_B64: "not-valid-json",
+    }),
+    /not valid base64-encoded JSON/,
+  );
+});
+
 test("rejects a public menu path outside the supported route shape", () => {
   assert.throws(
     () => validateStagingConfig({ ...validEnv, FOODLY_STAGING_PUBLIC_MENU_PATH: "/dashboard" }),

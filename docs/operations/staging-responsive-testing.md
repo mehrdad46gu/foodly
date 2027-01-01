@@ -13,11 +13,13 @@ All configured routes are checked at 320, 360, 375, 390, and 430 CSS-pixel width
 
 Each page must return HTTP 200, remain on the expected route (no login or permission redirect), retain Persian RTL metadata, expose a visible main landmark and level-one heading, avoid document-level horizontal overflow, and produce no uncaught browser errors or same-origin 5xx responses.
 
-The suite is read-only. It never submits forms, clicks mutation buttons, creates orders, or changes menu/table/staff data. It does not assert that a page has data; staging fixtures should contain representative categories, menu items, tables, orders, inventory and reports so visual states are useful.
+The suite is read-only. It never submits forms, clicks mutation buttons, creates orders, or changes menu/table/staff data. It does not assert that a page has data; staging fixtures should contain representative categories and menu items, and at least one active table with a QR code. An actual customer order is a separate acceptance test.
+
+When no authenticated session is supplied, only the public menu is checked. This is the intended first pass while SMS/OTP is paused. Do not fabricate a session, mark a phone as verified, disable trusted-device checks, or weaken RLS to make a staff route appear green.
 
 ## Required staging setup
 
-An adult project owner should provision a separate staging deployment and synthetic test data. Never use a real customer account or production data.
+An adult project owner should provision a separate staging deployment, a separate Supabase project, and synthetic test data. Never use a real customer account or production data. The staging Supabase project reference must not equal the production project reference.
 
 Configure these GitHub repository settings:
 
@@ -25,11 +27,11 @@ Configure these GitHub repository settings:
 |---|---|---|
 | `FOODLY_STAGING_BASE_URL` | Actions secret | HTTPS origin of the staging app, without path/query |
 | `FOODLY_STAGING_PUBLIC_MENU_PATH` | Actions variable | Public path such as `/menu/foodly-visual-test` |
-| `FOODLY_STAGING_MANAGER_STORAGE_STATE_B64` | Actions secret | Base64-encoded Playwright storage state for a dedicated staging manager |
+| `FOODLY_STAGING_MANAGER_STORAGE_STATE_B64` | Actions secret (optional) | Base64-encoded Playwright storage state for a dedicated staging manager |
 | `FOODLY_STAGING_CASHIER_STORAGE_STATE_B64` | Actions secret (optional) | Dedicated staging cashier session |
 | `FOODLY_STAGING_STATION_STORAGE_STATE_B64` | Actions secret (optional) | Dedicated staging station-worker session |
 
-The manager session is required. Cashier and station sessions are optional; their route suites run only when the matching secret is configured.
+The public menu is always checked. Manager, cashier, and station sessions are optional; each authenticated route suite runs only when its matching secret is configured. This permits public-menu checks while SMS/OTP is intentionally paused, without weakening authentication. A skipped role is reported as skipped, never counted as passed.
 
 ## Preparing authenticated sessions
 

@@ -58,6 +58,9 @@ jobs:
       - name: Test staging responsive harness and session safeguards
         run: npm run test:staging-responsive
 
+      - name: Test Staging fixture safety rules
+        run: npm run test:staging-fixture
+
       - name: Test encrypted backup archive and PostgreSQL backup pipeline
         run: |
           sudo apt-get update
@@ -131,10 +134,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Supabase CLI
+      - name: Set up Supabase CLI v3
         uses: supabase/setup-cli@v3
         with:
-          version: ^2
+          version: ^3
 
       - name: Stop stale local Supabase services
         run: supabase stop --no-backup || true
@@ -147,6 +150,18 @@ jobs:
 
       - name: Run PostgreSQL security tests
         run: supabase test db --local
+
+      - name: Create a synthetic Staging owner in local Auth
+        run: supabase db query --file supabase/seed/staging-test-owner.sql
+
+      - name: Apply Staging fixture against local database only
+        run: supabase db query --file supabase/seed/staging.sql
+
+      - name: Assert Staging fixture, unverified phone and public QR path
+        run: supabase db query --file supabase/seed/staging-assert.sql
+
+      - name: Read synthetic public QR path
+        run: supabase db query --file supabase/seed/staging-path.sql
 
       - name: Stop local Supabase services
         if: always()
