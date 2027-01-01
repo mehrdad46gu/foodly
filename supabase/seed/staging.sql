@@ -18,13 +18,13 @@ begin
   select u.id
   into v_user_id
   from auth.users u
-  where lower(u.email) = 'foodly-staging-owner@example.invalid'
+  where lower(u.email) = 'foodly-staging-owner@example.com'
   order by u.created_at
   limit 1;
 
   if v_user_id is null then
     raise exception
-      'Staging fixture owner missing: create foodly-staging-owner@example.invalid in the Staging Auth dashboard first.';
+      'Staging fixture owner missing: create foodly-staging-owner@example.com in the Staging Auth dashboard first.';
   end if;
 
   -- Never mark phone_verified_at or auth.users.phone_confirmed_at here.
@@ -262,7 +262,7 @@ join public.restaurant_members rm
   on rm.restaurant_id = r.id
 where rm.user_id = (
   select u.id from auth.users u
-  where lower(u.email) = 'foodly-staging-owner@example.invalid'
+  where lower(u.email) = 'foodly-staging-owner@example.com'
   limit 1
 )
   and rm.role = 'manager'
