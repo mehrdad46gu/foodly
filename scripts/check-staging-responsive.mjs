@@ -236,22 +236,21 @@ async function runStagingChecks() {
   const { chromium } = await import(pathToFileURL(resolve(modulePath)).href);
   const browser = await chromium.launch({ headless: true });
   const failures = [];
+  const suites = [
+    { label: "Public menu", routes: [config.menuPath], state: null },
+  ];
+  const skippedSuites = [];
+
+  for (const roleSuite of [
+    { label: "Manager", routes: MANAGER_ROUTES, state: config.manager },
+    { label: "Cashier", routes: CASHIER_ROUTES, state: config.cashier },
+    { label: "Station", routes: STATION_ROUTES, state: config.station },
+  ]) {
+    if (roleSuite.state) suites.push(roleSuite);
+    else skippedSuites.push(roleSuite.label);
+  }
 
   try {
-    const suites = [
-      { label: "Public menu", routes: [config.menuPath], state: null },
-    ];
-    const skippedSuites = [];
-
-    for (const roleSuite of [
-      { label: "Manager", routes: MANAGER_ROUTES, state: config.manager },
-      { label: "Cashier", routes: CASHIER_ROUTES, state: config.cashier },
-      { label: "Station", routes: STATION_ROUTES, state: config.station },
-    ]) {
-      if (roleSuite.state) suites.push(roleSuite);
-      else skippedSuites.push(roleSuite.label);
-    }
-
     for (const suite of suites) {
       for (const route of suite.routes) {
         for (const viewport of STAGING_VIEWPORTS) {
