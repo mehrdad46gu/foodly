@@ -6,10 +6,10 @@ Foodly keeps its SQL schema in version-controlled migrations. Do not edit a shar
 
 Requirements:
 - Docker Desktop or a compatible Docker Engine
-- Supabase CLI v2
+- Supabase CLI v3
 - Node.js version from the repository .nvmrc
 
-Commands from the repository root:
+Commands from the repository root (the local Postgres host port is 55432 in `supabase/config.toml`):
 
 ```bash
 supabase start
@@ -54,7 +54,20 @@ The final provider and sender-ID choice is still an external integration decisio
 
 ## Stage 3 boundary
 
-The identity schema and server-side flows are in the repository. The hosted Supabase project has not yet been provisioned or connected. Restaurant manager provisioning must be called only after the subscription payment is verified by the server in Stage 4.
+The identity, menu, QR and order schemas are versioned in this repository. A separate hosted project named `foodly-staging` is provisioned and healthy, but it currently has no migrations or application tables applied. The older `foodly` project is not the staging target and must not be modified by the staging workflow. Restaurant manager provisioning must be called only after the subscription payment is verified by the server in Stage 4.
+
+
+## Hosted Staging database setup
+
+The guarded workflow is `.github/workflows/staging-database-setup.yml`. It runs only from the `staging` branch and refuses to run if the configured Staging project ref matches the existing production project ref.
+
+Before running it, configure these repository settings privately:
+- Repository variable `FOODLY_STAGING_PROJECT_REF` = the project ref for `foodly-staging`.
+- Repository secret `FOODLY_STAGING_DB_PASSWORD` = that project's database password.
+- Repository secret `FOODLY_STAGING_SUPABASE_ACCESS_TOKEN` = a dedicated Supabase access token.
+- Keep the existing `SUPABASE_PROJECT_REF` secret so the production-target guard can compare project refs.
+
+Never paste access tokens, database passwords, or service-role keys into chat or commit them. First run the workflow with `seed_fixture: skip` to apply the version-controlled migrations. To enable the synthetic fixture later, create the test-only Auth user `foodly-staging-owner@example.com` in the Staging Auth dashboard; do not add a real phone number or mark a phone verified. Then run the workflow with `seed_fixture: apply`. The fixture contains fake menu items, one synthetic table and a deterministic test QR token only.
 
 
 ## Trusted-device policy
