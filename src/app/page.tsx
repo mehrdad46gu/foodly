@@ -232,7 +232,7 @@ function DashboardPreview() {
 export default function HomePage() {
   return (
     <main className="overflow-hidden">
-      <header className="relative z-20 mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-10">
+      <header className="relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-10">
         <Link href="/" aria-label="صفحه اصلی Foodly"><FoodlyLogo /></Link>
         <nav aria-label="ناوبری اصلی" className="hidden items-center gap-7 text-xs font-bold text-[#657079] lg:flex">
           <Link className="transition hover:text-[#d96630]" href="#features">امکانات</Link>
@@ -245,6 +245,13 @@ export default function HomePage() {
           <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-full border border-[#e8d9cd] bg-white px-4 text-xs font-bold text-[#354149] transition hover:border-[#e9783e] sm:min-h-11 sm:px-5">ورود</Link>
           <Link href="/register" className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#e9783e] px-4 text-xs font-bold text-white shadow-[0_8px_20px_rgba(233,120,62,0.22)] transition hover:bg-[#d96530] sm:min-h-11 sm:px-5">شروع همکاری</Link>
         </div>
+        <nav aria-label="ناوبری موبایل" className="order-3 flex w-full items-center gap-6 overflow-x-auto border-t border-[#eee7de] pt-3 text-[11px] font-bold text-[#657079] lg:hidden">
+          <Link className="shrink-0" href="#features">امکانات</Link>
+          <Link className="shrink-0" href="#how-it-works">نحوه کار</Link>
+          <Link className="shrink-0" href="#menu-preview">منوی دیجیتال</Link>
+          <Link className="shrink-0" href="#pricing">قیمت اشتراک</Link>
+          <Link className="shrink-0" href="#faq">پرسش‌های متداول</Link>
+        </nav>
       </header>
 
       <section className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-8 sm:px-8 sm:pb-28 sm:pt-14 lg:grid-cols-[0.96fr_1.04fr] lg:gap-14 lg:px-10">
