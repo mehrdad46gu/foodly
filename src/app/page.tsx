@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { FoodlyLogo } from "@/components/brand/foodly-logo";
 
@@ -88,18 +89,24 @@ function Photo({
   src,
   alt,
   className = "",
+  priority = false,
 }: {
   src: string;
   alt: string;
   className?: string;
+  priority?: boolean;
 }) {
   return (
-    <div
-      role="img"
-      aria-label={alt}
-      className={"bg-cover bg-center " + className}
-      style={{ backgroundImage: "url(" + src + ")" }}
-    />
+    <div className={"relative overflow-hidden " + className}>
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 700px"
+        priority={priority}
+        className="object-cover"
+      />
+    </div>
   );
 }
 
@@ -267,7 +274,7 @@ export default function HomePage() {
 
         <div className="relative min-h-[25rem] sm:min-h-[33rem]">
           <div className="absolute inset-0 overflow-hidden rounded-[2.5rem] shadow-[0_28px_75px_rgba(61,47,36,0.18)]">
-            <Photo src={photos.hero} alt="فضای داخلی یک رستوران مدرن با میزهای چیده‌شده" className="h-full w-full" />
+            <Photo src={photos.hero} alt="فضای داخلی یک رستوران مدرن با میزهای چیده‌شده" className="h-full w-full" priority />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1c292d]/75 via-[#1c292d]/5 to-transparent" />
             <div className="absolute bottom-0 right-0 p-6 text-white sm:p-8">
               <p className="text-xs font-bold text-white/70">یک تجربهٔ منسجم در سالن</p>
