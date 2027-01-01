@@ -16,14 +16,14 @@ type MenuItem = {
   prep: string;
 };
 
-const categories = ["پیشنهادهای نارنج", "قهوه گرم", "نوشیدنی سرد", "غذای اصلی", "صبحانه", "دسر"];
+const categories = ["پیشنهادهای نارنج", "قهوه گرم", "نوشیدنی سرد", "چای و دمنوش", "صبحانه", "پیش‌غذا", "غذای اصلی", "دسر"];
 
 const items: MenuItem[] = [
   { id: 1, name: "لاته کاراملی", category: "قهوه گرم", price: 125000, description: "اسپرسو تازه، شیر بخار داده‌شده و کارامل دست‌ساز", image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=700&q=85", badge: "پیشنهاد نارنج", available: true, featured: true, prep: "۵ تا ۷ دقیقه" },
   { id: 2, name: "پاستا آلفردو", category: "غذای اصلی", price: 285000, description: "سس آلفردو، قارچ تازه و پنیر پارمزان", image: "https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&w=700&q=85", badge: "پیشنهاد سرآشپز", available: true, featured: true, prep: "۱۵ تا ۲۰ دقیقه" },
   { id: 3, name: "آیس لاته", category: "نوشیدنی سرد", price: 135000, description: "اسپرسو دوبل با شیر سرد و یخ", image: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=700&q=85", badge: "خنک و تازه", available: true, featured: true, prep: "۵ دقیقه" },
   { id: 4, name: "کاپوچینو", category: "قهوه گرم", price: 110000, description: "اسپرسو با فوم شیر لطیف و بافت مخملی", image: "https://images.unsplash.com/photo-1534778101976-628275a6f7c5?auto=format&fit=crop&w=700&q=85", badge: "کلاسیک", available: true, prep: "۵ دقیقه" },
-  { id: 5, name: "برگر مخصوص نارنج", category: "غذای اصلی", price: 320000, description: "گوشت گریل‌شده، پنیر چدار و سس مخصوص کافه", image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85", badge: "ویژه", available: true, prep: "۱۸ تا ۲۲ دقیقه" },
+  { id: 5, name: "برگر مخصوص نارنج", category: "غذای اصلی", price: 320000, description: "گوشت گریل‌شده، پنیر چدار و سس مخصوص کافه", image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=85", badge: "ویژه", available: true, featured: true, prep: "۱۸ تا ۲۲ دقیقه" },
   { id: 6, name: "صبحانه انگلیسی", category: "صبحانه", price: 260000, description: "تخم‌مرغ، قارچ، لوبیا، گوجه و نان تست", image: "https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=700&q=85", badge: "کامل", available: true, prep: "۱۲ تا ۱۵ دقیقه" },
   { id: 7, name: "چیزکیک توت‌فرنگی", category: "دسر", price: 145000, description: "چیزکیک لطیف با سس توت‌فرنگی تازه", image: "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=700&q=85", badge: "خانگی", available: false, prep: "آمادهٔ سرو" },
   { id: 8, name: "موکا", category: "قهوه گرم", price: 145000, description: "ترکیب اسپرسو، شکلات تلخ و شیر", image: "https://images.unsplash.com/photo-1578314675249-a6910f80cc4e?auto=format&fit=crop&w=700&q=85", available: true, prep: "۶ دقیقه" },
@@ -31,9 +31,28 @@ const items: MenuItem[] = [
   { id: 10, name: "سالاد سزار", category: "غذای اصلی", price: 235000, description: "کاهو تازه، مرغ گریل، کروتان و سس سزار", image: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=700&q=85", badge: "سبک", available: true, prep: "۱۰ دقیقه" },
   { id: 11, name: "پنکیک میوه‌ای", category: "صبحانه", price: 185000, description: "پنکیک نرم با میوهٔ فصل و عسل", image: "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=700&q=85", available: true, prep: "۱۰ تا ۱۲ دقیقه" },
   { id: 12, name: "براونی شکلاتی", category: "دسر", price: 115000, description: "براونی گرم با شکلات تلخ", image: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=700&q=85", available: true, prep: "آمادهٔ سرو" },
+  { id: 13, name: "چای ماسالا", category: "چای و دمنوش", price: 98000, description: "چای سیاه با شیر، هل، دارچین و ادویه‌های معطر", image: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=700&q=85", badge: "گرم و معطر", available: true, prep: "۶ تا ۸ دقیقه" },
+  { id: 14, name: "دمنوش به‌لیمو", category: "چای و دمنوش", price: 85000, description: "ترکیب به‌لیمو و گیاهان معطر، مناسب یک نوشیدنی سبک", image: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=700&q=85", available: true, prep: "۷ دقیقه" },
+  { id: 15, name: "سیب‌زمینی با دیپ نارنج", category: "پیش‌غذا", price: 155000, description: "سیب‌زمینی ترد با دیپ مخصوص و سبزی‌های معطر", image: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=700&q=85", badge: "محبوب", available: true, prep: "۱۰ تا ۱۲ دقیقه" },
+  { id: 16, name: "سوپ قارچ خامه‌ای", category: "پیش‌غذا", price: 145000, description: "سوپ گرم قارچ با خامه و نان برشته", image: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=700&q=85", available: true, prep: "۱۰ دقیقه" },
+  { id: 17, name: "موهیتو", category: "نوشیدنی سرد", price: 115000, description: "نعنا تازه، لیموترش، آب گازدار و یخ", image: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=700&q=85", badge: "خنک و تازه", available: true, prep: "۵ دقیقه" },
+  { id: 18, name: "املت مخصوص نارنج", category: "صبحانه", price: 175000, description: "املت گوجه تازه با ادویه مخصوص و نان گرم", image: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=700&q=85", badge: "صبحانهٔ محبوب", available: true, featured: true, prep: "۱۰ تا ۱۲ دقیقه" },
+  { id: 19, name: "پیتزای سبزیجات", category: "غذای اصلی", price: 295000, description: "خمیر نازک، سبزیجات تازه، پنیر و سس گوجه", image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=700&q=85", available: true, prep: "۱۸ تا ۲۲ دقیقه" },
+  { id: 20, name: "تیرامیسو", category: "دسر", price: 155000, description: "لایه‌های لطیف کرم ماسکارپونه و بیسکویت قهوه‌ای", image: "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=700&q=85", badge: "دسر ویژه", available: true, featured: true, prep: "آمادهٔ سرو" },
 ];
 
 const money = (value: number) => new Intl.NumberFormat("fa-IR").format(value);
+
+function normalizeMenuText(value: string) {
+  return value
+    .normalize("NFKC")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("fa-IR");
+}
 
 export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean }) {
   const [category, setCategory] = useState(categories[0]);
@@ -42,14 +61,19 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
   const [availableOnly, setAvailableOnly] = useState(false);
   const [cart, setCart] = useState<Record<number, number>>({});
   const [activeItem, setActiveItem] = useState<MenuItem | null>(null);
+  const [activeQuantity, setActiveQuantity] = useState(1);
   const [noteDraft, setNoteDraft] = useState("");
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [cartOpen, setCartOpen] = useState(false);
 
+  const normalizedQuery = normalizeMenuText(query);
   const visibleItems = useMemo(() => {
     return items
-      .filter((item) => category === categories[0] ? item.featured : item.category === category)
-      .filter((item) => !query || (item.name + " " + item.description).includes(query.trim()))
+      .filter((item) => {
+        const matchesCategory = category === categories[0] ? item.featured : item.category === category;
+        const searchableText = normalizeMenuText(item.name + " " + item.description);
+        return (normalizedQuery ? true : matchesCategory) && (!normalizedQuery || searchableText.includes(normalizedQuery));
+      })
       .filter((item) => !availableOnly || item.available)
       .filter((item) => {
         if (priceRange === "under150") return item.price < 150000;
@@ -58,7 +82,7 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
         return true;
       })
       .sort((a, b) => Number(b.available) - Number(a.available));
-  }, [category, query, priceRange, availableOnly]);
+  }, [category, normalizedQuery, priceRange, availableOnly]);
 
   const cartCount = Object.values(cart).reduce((total, quantity) => total + quantity, 0);
   const cartTotal = items.reduce((total, item) => total + item.price * (cart[item.id] ?? 0), 0);
@@ -76,14 +100,20 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
 
   function openItem(item: MenuItem) {
     setActiveItem(item);
+    setActiveQuantity(1);
     setNoteDraft(notes[item.id] ?? "");
+  }
+
+  function changeActiveQuantity(delta: number) {
+    setActiveQuantity((current) => Math.min(20, Math.max(1, current + delta)));
   }
 
   function addActiveItem() {
     if (!activeItem || !activeItem.available) return;
-    changeQuantity(activeItem.id, 1);
+    changeQuantity(activeItem.id, activeQuantity);
     setNotes((current) => ({ ...current, [activeItem.id]: noteDraft.trim() }));
     setActiveItem(null);
+    setActiveQuantity(1);
     setNoteDraft("");
   }
 
@@ -129,7 +159,7 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
                 <span className="flex items-center gap-1.5"><span>● ● ●</span><span>▰</span></span>
               </div>
               <div className="absolute left-1/2 top-2 z-30 h-5 w-[92px] -translate-x-1/2 rounded-full bg-[#182126]" />
-              <div className="relative h-36 overflow-hidden">
+              <div className="relative h-36 overflow-hidden bg-[#d7c4b0]">
                 <Image
                   src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1000&q=88"
                   alt="فضای نمونهٔ کافه نارنج"
@@ -201,8 +231,8 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
                   </nav>
                   <div className="min-w-0">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <p className="text-[10px] font-black text-[#29353b]">{category}</p>
-                      <span className="text-[8px] text-[#929a9e]">{visibleItems.length} محصول</span>
+                      <p className="text-[10px] font-black text-[#29353b]">{normalizedQuery ? "نتایج جست‌وجو" : category}</p>
+                      <span className="text-[8px] text-[#929a9e]">{normalizedQuery ? "جست‌وجو در همهٔ دسته‌ها" : "نمایش محصولات"}</span>
                     </div>
                     <div className="max-h-[318px] space-y-2 overflow-y-auto pl-1 [scrollbar-width:thin]">
                       {visibleItems.map((item) => (
@@ -227,7 +257,23 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
                           </div>
                         </article>
                       ))}
-                      {!visibleItems.length && <p className="rounded-xl bg-white p-4 text-center text-[9px] leading-5 text-[#899197]">برای این فیلتر محصولی پیدا نشد.</p>}
+                      {!visibleItems.length && (
+                        <div className="rounded-xl bg-white p-4 text-center">
+                          <p className="text-[9px] leading-5 text-[#899197]">برای این جست‌وجو یا فیلتر محصولی پیدا نشد.</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuery("");
+                              setPriceRange("all");
+                              setAvailableOnly(false);
+                              setCategory(categories[0]);
+                            }}
+                            className="mt-2 text-[9px] font-black text-[#c16035]"
+                          >
+                            پاک کردن جست‌وجو و فیلترها
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -247,7 +293,7 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
 
       {activeItem && (
         <div className="absolute inset-2 z-40 flex items-center justify-center rounded-[3rem] bg-[#172126]/65 p-4 backdrop-blur-sm">
-          <section role="dialog" aria-modal="true" aria-label={"جزئیات " + activeItem.name} className="w-full max-w-[320px] overflow-hidden rounded-[1.8rem] bg-white shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-label={"جزئیات " + activeItem.name} className="max-h-[calc(100%-1rem)] w-full max-w-[320px] overflow-y-auto rounded-[1.8rem] bg-white shadow-2xl">
             <div className="relative h-32">
               <Image src={activeItem.image} alt={activeItem.name} fill unoptimized sizes="320px" className="object-cover" />
               <button type="button" onClick={() => setActiveItem(null)} aria-label="بستن جزئیات" className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-white/90 text-lg text-[#344149]">×</button>
@@ -258,6 +304,14 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
                 <p className="text-xs font-black text-[#a45d3b]">{money(activeItem.price)} تومان</p>
               </div>
               <p className="mt-3 text-xs leading-6 text-[#68737a]">{activeItem.description}</p>
+              <div className="mt-4 flex items-center justify-between rounded-xl bg-[#f7f3ec] p-3">
+                <span className="text-[10px] font-bold text-[#566168]">تعداد</span>
+                <div className="flex items-center gap-3">
+                  <button type="button" onClick={() => changeActiveQuantity(-1)} disabled={activeQuantity <= 1} aria-label="کم کردن تعداد" className="grid size-8 place-items-center rounded-full bg-white text-sm font-black disabled:opacity-40">−</button>
+                  <span aria-live="polite" className="min-w-5 text-center text-xs font-black text-[#27343a]">{money(activeQuantity)}</span>
+                  <button type="button" onClick={() => changeActiveQuantity(1)} disabled={activeQuantity >= 20} aria-label="افزایش تعداد" className="grid size-8 place-items-center rounded-full bg-white text-sm font-black text-[#bd6136] disabled:opacity-40">+</button>
+                </div>
+              </div>
               <label className="mt-4 block text-[10px] font-bold text-[#46525a]">
                 یادداشت این غذا (اختیاری)
                 <textarea value={noteDraft} onChange={(event) => setNoteDraft(event.target.value)} maxLength={240} rows={3} placeholder="اگر ویژگی خاصی می‌خواهید یا حساسیتی دارید، بنویسید..." className="mt-2 w-full resize-none rounded-xl border border-[#e9e1d7] bg-[#fffdfa] p-3 text-[10px] leading-5 outline-none focus:border-[#e9783e]" />

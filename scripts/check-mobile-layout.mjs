@@ -157,6 +157,12 @@ async function checkDigitalMenuInteractions(browser, baseUrl, failures) {
     }
 
     try {
+      await page.getByRole("button", { name: "بازکردن فهرست" }).click();
+      const mobileNavigation = page.getByRole("navigation", { name: "ناوبری موبایل" });
+      await mobileNavigation.getByRole("link", { name: "امکانات", exact: true }).click();
+      await page.waitForURL("**/features");
+      await page.goto(new URL("/digital-menu", baseUrl).toString(), { waitUntil: "networkidle" });
+
       await page.getByRole("button", { name: "دسر", exact: true }).click();
       await page.getByRole("heading", { name: "چیزکیک توت‌فرنگی" }).waitFor({ state: "visible" });
       const unavailableButton = page.getByRole("button", { name: "فعلاً نیست" });
@@ -167,14 +173,25 @@ async function checkDigitalMenuInteractions(browser, baseUrl, failures) {
       await page.getByRole("button", { name: "قهوه گرم", exact: true }).click();
       await page.getByRole("button", { name: /جزئیات/ }).first().click();
       const itemDialog = page.getByRole("dialog").first();
+      await itemDialog.getByRole("button", { name: "افزایش تعداد" }).click();
       await itemDialog.locator("textarea").fill("بدون شکر");
       await itemDialog.getByRole("button", { name: "افزودن به سبد نمونه" }).click();
 
       await page.getByRole("button", { name: /مشاهده سبد/ }).click();
       const cartDialog = page.getByRole("dialog", { name: "سبد سفارش نمایشی" });
       await cartDialog.getByText("یادداشت: بدون شکر").waitFor({ state: "visible" });
+      await cartDialog.getByText(/2 ×/).waitFor({ state: "visible" });
+      await cartDialog.getByRole("button", { name: "بستن سبد" }).click();
+
+      await page.getByRole("button", { name: "پیشنهادهای نارنج", exact: true }).click();
+      const menuSearch = page.getByRole("textbox", { name: "جست‌وجو در منو" });
+      await menuSearch.fill("موکا");
+      await page.getByRole("heading", { name: "موکا", exact: true }).waitFor({ state: "visible" });
+      await menuSearch.fill("این محصول وجود ندارد");
+      await page.getByRole("button", { name: "پاک کردن جست‌وجو و فیلترها" }).click();
+      await page.getByRole("heading", { name: "لاته کاراملی", exact: true }).waitFor({ state: "visible" });
       if (errors.length) failures.push(...errors.map((error) => "Digital menu browser error: " + error));
-      else console.log("PASS digital menu interactions | category, unavailable item, item note and sample cart");
+      else console.log("PASS digital menu interactions | mobile navigation, categories, unavailable item, quantity, item note, global search and sample cart");
     } catch (error) {
       failures.push("Digital menu interaction assertion failed: " + (error instanceof Error ? error.message : String(error)));
     }

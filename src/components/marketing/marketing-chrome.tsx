@@ -46,15 +46,8 @@ export function MarketingHeader() {
           </button>
         </div>
       </div>
-      <nav aria-label="ناوبری موبایل" className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 pb-3 text-[11px] font-bold text-[#68737a] [scrollbar-width:none] lg:hidden sm:px-7">
-        {links.map((link) => (
-          <Link key={link.href} href={link.href} className="shrink-0 transition hover:text-[#d86c37]">
-            {link.label}
-          </Link>
-        ))}
-      </nav>
       {open && (
-        <div className="border-t border-[#eee6dc] bg-white px-4 py-3 lg:hidden">
+        <nav aria-label="ناوبری موبایل" className="border-t border-[#eee6dc] bg-white px-4 py-3 lg:hidden">
           <div className="mx-auto grid max-w-7xl grid-cols-2 gap-2 sm:grid-cols-3">
             {links.map((link) => (
               <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="rounded-xl bg-[#fbf8f2] px-4 py-3 text-xs font-bold text-[#46525a]">
@@ -65,7 +58,7 @@ export function MarketingHeader() {
               شروع همکاری
             </Link>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );
