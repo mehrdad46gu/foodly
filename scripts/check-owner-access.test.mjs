@@ -15,7 +15,7 @@ test("owner entry is controlled by a private server-side slug and password", () 
 
 test("owner dashboard requires a signed owner session and configured owner identity", () => {
   assert.match(guard, /hasFoodlyOwnerSession/);
-  assert.doesNotMatch(guard, /phone_verified_at|phone_e164|FOODLY_OWNER_USER_ID/);
+  assert.match(guard, /FOODLY_OWNER_USER_ID/);\n  assert.doesNotMatch(guard, /phone_verified_at|phone_e164/);
   assert.match(auth, /httpOnly: true/);
   assert.match(auth, /sameSite: "strict"/);
   assert.match(auth, /timingSafeEqual/);
