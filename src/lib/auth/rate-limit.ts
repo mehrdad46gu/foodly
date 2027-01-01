@@ -58,10 +58,10 @@ export async function clearLoginFailures(identifierHash: string): Promise<void> 
 }
 
 export async function findVerifiedPhoneForIdentifier(
-  identifier: { kind: "email" | "phone"; value: string },
+  identifier: { kind: "phone"; value: string },
 ): Promise<string | null> {
   const admin = createSupabaseAdminClient();
-  const column = identifier.kind === "email" ? "email" : "phone_e164";
+  const column = "phone_e164";
   const { data, error } = await admin
     .from("profiles")
     .select("phone_e164, phone_verified_at, account_status")
@@ -82,10 +82,10 @@ export async function findVerifiedPhoneForIdentifier(
 
 
 export async function findVerifiedUserForIdentifier(
-  identifier: { kind: "email" | "phone"; value: string },
+  identifier: { kind: "phone"; value: string },
 ): Promise<{ userId: string; phone: string } | null> {
   const admin = createSupabaseAdminClient();
-  const column = identifier.kind === "email" ? "email" : "phone_e164";
+  const column = "phone_e164";
   const { data, error } = await admin
     .from("profiles")
     .select("id, phone_e164, phone_verified_at, account_status")
