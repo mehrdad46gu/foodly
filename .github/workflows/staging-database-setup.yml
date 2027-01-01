@@ -98,6 +98,10 @@ jobs:
             --remote="$FOODLY_STAGING_PROJECT_REF" \
             --file supabase/seed/staging.sql \
             --yes
+          supabase db query \
+            --remote="$FOODLY_STAGING_PROJECT_REF" \
+            --file supabase/seed/staging-path.sql \
+            --yes
 
       - name: Record non-secret deployment summary
         if: always()
