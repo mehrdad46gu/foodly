@@ -145,7 +145,7 @@ export default async function FoodlyOwnerDashboard() {
         </section>
 
         <footer className="mt-8 border-t border-[#e6dfd5] pt-4 text-[10px] leading-6 text-[#92999d]">
-          داشبورد مرکزی فقط برای مالک Foodly با نشست تأییدشده و MFA سطح AAL2 در دسترس است.
+          داشبورد مرکزی فقط برای مالک مجاز با نشست امن و امضاشده در دسترس است.
         </footer>
       </div>
     </main>
