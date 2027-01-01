@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { FoodlyLogo } from "@/components/brand/foodly-logo";
 
@@ -13,14 +14,16 @@ export function AuthShell({ eyebrow, title, description, children }: AuthShellPr
   return (
     <main className="grid min-h-screen bg-[#fbf8f2] lg:grid-cols-[0.92fr_1.08fr]">
       <aside className="relative hidden min-h-screen overflow-hidden bg-[#202c32] lg:block">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center opacity-70"
-          style={{
-            backgroundImage:
-              "url(https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1500&q=88)",
-          }}
-        />
+        <div aria-hidden="true" className="absolute inset-0">
+          <Image
+            src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1500&q=88"
+            alt=""
+            fill
+            priority
+            sizes="50vw"
+            className="object-cover opacity-70"
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-t from-[#182328] via-[#182328]/55 to-[#182328]/20" />
         <div className="relative flex min-h-screen flex-col justify-between p-10 xl:p-14">
           <Link href="/" aria-label="صفحه اصلی Foodly" className="w-fit">
