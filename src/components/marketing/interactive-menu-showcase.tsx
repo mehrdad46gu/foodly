@@ -88,7 +88,7 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
   }
 
   return (
-    <div className={compact ? "mx-auto w-full max-w-[410px]" : "mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-[0.92fr_1.08fr]"}>
+    <div className={compact ? "relative mx-auto w-full max-w-[410px]" : "relative mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-[0.92fr_1.08fr]"}>
       {!compact && (
         <div className="order-2 lg:order-1">
           <p className="text-xs font-black text-[#d86c37]">ویترین تعاملی Foodly</p>

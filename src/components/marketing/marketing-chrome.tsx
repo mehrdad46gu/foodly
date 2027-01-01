@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FoodlyLogo } from "@/components/brand/foodly-logo";
 
 const links = [
@@ -94,7 +94,7 @@ export function MarketingFooter() {
   );
 }
 
-export function MarketingShell({ children }: { children: React.ReactNode }) {
+export function MarketingShell({ children }: { children: ReactNode }) {
   return (
     <>
       <MarketingHeader />

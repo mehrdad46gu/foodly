@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
-export const MOBILE_ROUTES = ["/", "/login"];
+export const MOBILE_ROUTES = ["/", "/digital-menu", "/login"];
 export const MOBILE_VIEWPORTS = [
   { width: 320, height: 740 },
   { width: 360, height: 800 },
@@ -131,6 +131,56 @@ export function evaluateMobileSnapshot(snapshot, budgets = RESOURCE_BUDGETS) {
 
 function formatKiB(bytes) {
   return `${(bytes / 1024).toFixed(1)} KiB`;
+}
+
+
+async function checkDigitalMenuInteractions(browser, baseUrl, failures) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const response = await page.goto(new URL("/digital-menu", baseUrl).toString(), {
+      waitUntil: "networkidle",
+      timeout: 45_000,
+    });
+    if (!response || response.status() !== 200) {
+      failures.push("Digital menu interactions: expected HTTP 200.");
+      return;
+    }
+
+    try {
+      await page.getByRole("button", { name: "دسر", exact: true }).click();
+      await page.getByRole("heading", { name: "چیزکیک توت‌فرنگی" }).waitFor({ state: "visible" });
+      const unavailableButton = page.getByRole("button", { name: "فعلاً نیست" });
+      if (!(await unavailableButton.isDisabled())) {
+        failures.push("Digital menu interactions: unavailable item must not be addable.");
+      }
+
+      await page.getByRole("button", { name: "قهوه گرم", exact: true }).click();
+      await page.getByRole("button", { name: /جزئیات/ }).first().click();
+      const itemDialog = page.getByRole("dialog").first();
+      await itemDialog.locator("textarea").fill("بدون شکر");
+      await itemDialog.getByRole("button", { name: "افزودن به سبد نمونه" }).click();
+
+      await page.getByRole("button", { name: /مشاهده سبد/ }).click();
+      const cartDialog = page.getByRole("dialog", { name: "سبد سفارش نمایشی" });
+      await cartDialog.getByText("یادداشت: بدون شکر").waitFor({ state: "visible" });
+      if (errors.length) failures.push(...errors.map((error) => "Digital menu browser error: " + error));
+      else console.log("PASS digital menu interactions | category, unavailable item, item note and sample cart");
+    } catch (error) {
+      failures.push("Digital menu interaction assertion failed: " + (error instanceof Error ? error.message : String(error)));
+    }
+  } finally {
+    await context.close();
+  }
 }
 
 async function runBrowserChecks() {
