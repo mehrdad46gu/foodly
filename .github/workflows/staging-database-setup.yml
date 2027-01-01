@@ -39,6 +39,11 @@ jobs:
         run: |
           set -euo pipefail
 
+          if [[ "$GITHUB_REF_NAME" != "staging" ]]; then
+            echo "::error::Run this workflow from the dedicated staging branch."
+            exit 1
+          fi
+
           if [[ ! "$FOODLY_STAGING_PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]; then
             echo "::error::FOODLY_STAGING_PROJECT_REF must be a 20-character lowercase project reference."
             exit 1
