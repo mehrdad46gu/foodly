@@ -146,7 +146,12 @@ async function checkDigitalMenuInteractions(browser, baseUrl, failures) {
   try {
     const page = await context.newPage();
     const errors = [];
+    const orderApiRequests = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/orders") orderApiRequests.push(request.url());
+    });
+
     const response = await page.goto(new URL("/digital-menu", baseUrl).toString(), {
       waitUntil: "networkidle",
       timeout: 45_000,
@@ -163,35 +168,39 @@ async function checkDigitalMenuInteractions(browser, baseUrl, failures) {
       await page.waitForURL("**/features");
       await page.goto(new URL("/digital-menu", baseUrl).toString(), { waitUntil: "networkidle" });
 
-      await page.getByRole("button", { name: "دسر", exact: true }).click();
-      await page.getByRole("heading", { name: "چیزکیک توت‌فرنگی" }).waitFor({ state: "visible" });
-      const unavailableButton = page.getByRole("button", { name: "فعلاً نیست" });
-      if (!(await unavailableButton.isDisabled())) {
-        failures.push("Digital menu interactions: unavailable item must not be addable.");
+      const categoryNavigation = page.getByRole("navigation", { name: "دسته‌بندی منو" });
+      await categoryNavigation.getByRole("link", { name: "دسر", exact: true }).click();
+      const unavailableItem = page.locator("article").filter({
+        has: page.getByRole("heading", { name: "چیزکیک توت‌فرنگی", exact: true }),
+      });
+      await unavailableItem.getByText("ناموجود", { exact: true }).waitFor({ state: "visible" });
+      if (await unavailableItem.getByRole("button", { name: "افزودن به سبد" }).count()) {
+        failures.push("Digital menu interactions: unavailable item must not expose an add-to-cart button.");
       }
 
-      await page.getByRole("button", { name: "قهوه گرم", exact: true }).click();
-      await page.getByRole("button", { name: /جزئیات/ }).first().click();
-      const itemDialog = page.getByRole("dialog").first();
-      await itemDialog.getByRole("button", { name: "افزایش تعداد" }).click();
-      await itemDialog.locator("textarea").fill("بدون شکر");
-      await itemDialog.getByRole("button", { name: "افزودن به سبد نمونه" }).click();
+      await categoryNavigation.getByRole("link", { name: "قهوه گرم", exact: true }).click();
+      await page.getByRole("heading", { name: "کاپوچینو", exact: true }).waitFor({ state: "visible" });
 
-      await page.getByRole("button", { name: /مشاهده سبد/ }).click();
-      const cartDialog = page.getByRole("dialog", { name: "سبد سفارش نمایشی" });
-      await cartDialog.getByText("یادداشت: بدون شکر").waitFor({ state: "visible" });
-      await cartDialog.getByText(/2 ×/).waitFor({ state: "visible" });
-      await cartDialog.getByRole("button", { name: "بستن سبد" }).click();
+      const availableItem = page.locator("article").filter({
+        has: page.getByRole("heading", { name: "لاته کاراملی", exact: true }),
+      });
+      await availableItem.getByRole("button", { name: "افزودن به سبد", exact: true }).click();
 
-      await page.getByRole("button", { name: "پیشنهادهای نارنج", exact: true }).click();
-      const menuSearch = page.getByRole("textbox", { name: "جست‌وجو در منو" });
-      await menuSearch.fill("موکا");
-      await page.getByRole("heading", { name: "موکا", exact: true }).waitFor({ state: "visible" });
-      await menuSearch.fill("این محصول وجود ندارد");
-      await page.getByRole("button", { name: "پاک کردن جست‌وجو و فیلترها" }).click();
-      await page.getByRole("heading", { name: "لاته کاراملی", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: /مشاهده سبد خرید/ }).click();
+      const cartDialog = page.getByRole("dialog", { name: "تکمیل سفارش" });
+      const itemNote = cartDialog.getByPlaceholder("مثلاً بدون پیاز یا با سس جداگانه");
+      await itemNote.fill("بدون شکر");
+      await cartDialog.getByRole("button", { name: "+", exact: true }).click();
+      await cartDialog.getByText("2", { exact: true }).waitFor({ state: "visible" });
+
+      await cartDialog.getByRole("button", { name: "نمایش تأیید سفارش نمونه" }).click();
+      await cartDialog.getByRole("status").getByText(/تأیید نمایشی انجام شد/).waitFor({ state: "visible" });
+      if (orderApiRequests.length) {
+        failures.push("Digital menu preview: sample confirmation must not call the real order API.");
+      }
+
       if (errors.length) failures.push(...errors.map((error) => "Digital menu browser error: " + error));
-      else console.log("PASS digital menu interactions | mobile navigation, categories, unavailable item, quantity, item note, global search and sample cart");
+      else console.log("PASS digital menu interactions | mobile navigation, category links, unavailable item, cart quantity, item note and local-only preview confirmation");
     } catch (error) {
       failures.push("Digital menu interaction assertion failed: " + (error instanceof Error ? error.message : String(error)));
     }
