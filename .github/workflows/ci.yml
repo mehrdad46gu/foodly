@@ -160,6 +160,9 @@ jobs:
       - name: Assert Staging fixture, unverified phone and public QR path
         run: supabase db query --file supabase/seed/staging-assert.sql
 
+      - name: Read synthetic public QR path
+        run: supabase db query --file supabase/seed/staging-path.sql
+
       - name: Stop local Supabase services
         if: always()
         run: supabase stop --no-backup || true
