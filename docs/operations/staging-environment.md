@@ -37,7 +37,7 @@
 2. Project Ref آن را ثبت کند. این مقدار نباید با مقدار Production در GitHub Secret `SUPABASE_PROJECT_REF` برابر باشد.
 3. از داشبورد همان پروژه، URL، Publishable Key، Service Role Key و Database Password مخصوص Staging را بردارد.
 4. یک Personal Access Token مخصوص دسترسی به پروژهٔ Staging ایجاد کند؛ از توکن read-only بکاپ Production استفاده نکنید.
-5. یک حساب Auth مصنوعی با ایمیل دقیق `foodly-staging-owner@example.invalid` در همان پروژه بسازد. برای این fixture شماره تلفن ثبت یا تأیید نشود. این حساب فقط به رکوردهای مصنوعی تعلق دارد و تا زمان OTP معتبر برای ورود به پنل استفاده نمی‌شود.
+5. یک حساب Auth مصنوعی با ایمیل دقیق `foodly-staging-owner@example.com` در همان پروژه بسازد. برای این fixture شماره تلفن ثبت یا تأیید نشود. این حساب فقط به رکوردهای مصنوعی تعلق دارد و تا زمان OTP معتبر برای ورود به پنل استفاده نمی‌شود.
 
 هیچ‌یک از کلیدها، رمزها یا Storage Stateها را در چت یا Git قرار ندهید. حساب‌ها و تنظیمات ابری و هرگونه پرداخت احتمالی باید تحت مدیریت صاحب حساب بالغ باشند.
 
@@ -84,7 +84,7 @@ Workflow قبل از هر فرمان دیتابیس، معتبر بودن شنا
 
 Workflow دیتابیس پس از اعمال Migrationها می‌تواند fixture آزمایشی را اعمال کند. این SQL در `supabase/seed/staging.sql` قرار دارد و عمداً در `supabase/config.toml` به‌عنوان Seed خودکار فعال نشده است.
 
-Fixture به حساب Auth مصنوعی با ایمیل `foodly-staging-owner@example.invalid` نیاز دارد. آن را فقط در پروژهٔ Staging بسازید، سپس Workflow را با گزینهٔ `apply` اجرا کنید.
+Fixture به حساب Auth مصنوعی با ایمیل `foodly-staging-owner@example.com` نیاز دارد. آن را فقط در پروژهٔ Staging بسازید، سپس Workflow را با گزینهٔ `apply` اجرا کنید.
 
 Fixture این داده‌ها را می‌سازد یا به‌روزرسانی می‌کند:
 - رستوران مصنوعی Foodly Staging Cafe با اشتراک آزمایشی ۶۰روزه
