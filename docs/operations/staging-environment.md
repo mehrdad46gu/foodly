@@ -54,7 +54,7 @@
 
 توکن موجود `SUPABASE_ACCESS_TOKEN` که برای پایش بکاپ Production ساخته شده، مجوز read-only دارد و نباید برای اعمال Migration استفاده شود.
 
-سپس به GitHub Actions بروید:
+پس از ساخت شاخهٔ `staging`، در GitHub Actions شاخهٔ اجرا را حتماً روی **staging** قرار دهید:
 - Workflow: **Foodly Staging database setup**
 - اجرای اول: گزینهٔ `skip` برای Seed
 - اجرای دوم (پس از ساخت حساب Auth مصنوعی): گزینهٔ `apply` برای fixture
