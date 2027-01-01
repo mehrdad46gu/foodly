@@ -1,0 +1,108 @@
+name: Foodly Staging database setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed_fixture:
+        description: Apply the synthetic cafe/menu/table/QR fixture after migrations
+        type: choice
+        required: true
+        default: skip
+        options:
+          - skip
+          - apply
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foodly-staging-database-setup
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    name: Apply migrations to the explicitly selected Staging project
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FOODLY_STAGING_PROJECT_REF: ${{ vars.FOODLY_STAGING_PROJECT_REF }}
+      FOODLY_PRODUCTION_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      FOODLY_STAGING_DB_PASSWORD: ${{ secrets.FOODLY_STAGING_DB_PASSWORD }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.FOODLY_STAGING_SUPABASE_ACCESS_TOKEN }}
+      FOODLY_STAGING_SEED_FIXTURE: ${{ inputs.seed_fixture }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate Staging target and separate credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$FOODLY_STAGING_PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]; then
+            echo "::error::FOODLY_STAGING_PROJECT_REF must be a 20-character lowercase project reference."
+            exit 1
+          fi
+
+          if [[ -z "$FOODLY_PRODUCTION_PROJECT_REF" ]]; then
+            echo "::error::The existing production SUPABASE_PROJECT_REF secret is missing; refusing to run without the production-target guard."
+            exit 1
+          fi
+
+          if [[ "$FOODLY_STAGING_PROJECT_REF" == "$FOODLY_PRODUCTION_PROJECT_REF" ]]; then
+            echo "::error::Staging project ref equals the production project ref. No database command was run."
+            exit 1
+          fi
+
+          if [[ -z "$SUPABASE_ACCESS_TOKEN" || -z "$FOODLY_STAGING_DB_PASSWORD" ]]; then
+            echo "::error::Dedicated Staging Supabase access token and database password are required."
+            exit 1
+          fi
+
+          echo "Target guard passed. Migrations will target only the configured Staging project."
+
+      - name: Set up Supabase CLI v3
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+
+      - name: Preview pending Staging migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push \
+            --remote="$FOODLY_STAGING_PROJECT_REF" \
+            --password="$FOODLY_STAGING_DB_PASSWORD" \
+            --dry-run
+
+      - name: Apply migrations to Staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db push \
+            --remote="$FOODLY_STAGING_PROJECT_REF" \
+            --password="$FOODLY_STAGING_DB_PASSWORD" \
+            --yes
+
+      - name: Apply optional synthetic Staging fixture
+        if: inputs.seed_fixture == 'apply'
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db query \
+            --remote="$FOODLY_STAGING_PROJECT_REF" \
+            --file supabase/seed/staging.sql \
+            --yes
+
+      - name: Record non-secret deployment summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Foodly Staging database setup"
+            echo
+            echo "- Target project ref: `$FOODLY_STAGING_PROJECT_REF`"
+            echo "- Production ref equality guard: checked before database commands"
+            echo "- Synthetic fixture requested: `$FOODLY_STAGING_SEED_FIXTURE`"
+            echo "- No production project credentials or database URLs are used by this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
