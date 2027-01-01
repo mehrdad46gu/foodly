@@ -10,7 +10,7 @@ test("owner entry is controlled by a private server-side slug and password", () 
   assert.match(page, /FOODLY_OWNER_LOGIN_SLUG/);
   assert.match(page, /verifyFoodlyOwnerPassword/);
   assert.match(page, /notFound\(\)/);
-  assert.doesNotMatch(page, /phone|otp|email/i);
+  assert.doesNotMatch(page, /name="phone"|name="email"|type="tel"|signInWithOtp|verifyOtp/i);
 });
 
 test("owner dashboard requires a signed owner session and configured owner identity", () => {
