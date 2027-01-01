@@ -57,7 +57,6 @@ async function ownerLoginAction(formData: FormData): Promise<void> {
     redirectToError("security");
   }
 
-  if (!process.env.FOODLY_OWNER_USER_ID?.trim()) redirectToError("security");
   redirect("/owner");
 }
 
