@@ -58,6 +58,9 @@ jobs:
       - name: Test staging responsive harness and session safeguards
         run: npm run test:staging-responsive
 
+      - name: Test Staging fixture safety rules
+        run: npm run test:staging-fixture
+
       - name: Test encrypted backup archive and PostgreSQL backup pipeline
         run: |
           sudo apt-get update
