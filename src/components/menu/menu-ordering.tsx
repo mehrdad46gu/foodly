@@ -100,6 +100,7 @@ type Props = {
   mutedClass: string;
   cardClass: string;
   accentClass: string;
+  previewMode?: boolean;
 };
 
 const toman = (value: number) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
@@ -137,6 +138,7 @@ export function MenuOrdering({
   mutedClass,
   cardClass,
   accentClass,
+  previewMode = false,
 }: Props) {
   const router = useRouter();
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -148,8 +150,15 @@ export function MenuOrdering({
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState<OrderAttempt | null>(null);
   const [cartReady, setCartReady] = useState(false);
+  const [previewOrderComplete, setPreviewOrderComplete] = useState(false);
 
   useEffect(() => {
+    if (previewMode) {
+      setCart([]);
+      setAttempt(null);
+      setCartReady(true);
+      return;
+    }
     let active = true;
     const timer = window.setTimeout(() => {
       if (!active) return;
@@ -177,10 +186,10 @@ export function MenuOrdering({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [qrToken, items]);
+  }, [qrToken, items, previewMode]);
 
   useEffect(() => {
-    if (!cartReady) return;
+    if (!cartReady || previewMode) return;
     const timer = window.setTimeout(() => {
       const storageKey = cartStorageKey(qrToken);
       try {
@@ -200,7 +209,7 @@ export function MenuOrdering({
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [cart, attempt, cartReady, qrToken]);
+  }, [cart, attempt, cartReady, qrToken, previewMode]);
 
   const itemsByCategory = useMemo(() => {
     const grouped = new Map<string, MenuItem[]>();
@@ -240,6 +249,7 @@ export function MenuOrdering({
   ), [cart, pricesByItem]);
 
   function add(itemId: string) {
+    if (previewMode) setPreviewOrderComplete(false);
     setCart((current) => {
       const existing = current.find((line) => line.itemId === itemId && line.note.trim() === "");
       if (existing) {
@@ -331,6 +341,11 @@ export function MenuOrdering({
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (previewMode) {
+      setPreviewOrderComplete(true);
+      setCart([]);
+      return;
+    }
     const name = customerName.trim();
     const phoneE164 = iranianPhone(phone);
     if (name.length < 2 || name.length > 80) {
@@ -454,14 +469,14 @@ export function MenuOrdering({
       })}
     </div>
 
-    {orderingEnabled && isOpen && totalQuantity > 0 && <button type="button" onClick={() => setCartOpen(true)} className="fixed bottom-4 left-4 right-4 z-30 mx-auto flex max-w-xl items-center justify-between rounded-2xl bg-[#202a32] px-5 py-4 text-white shadow-[0_16px_50px_rgba(20,30,40,.28)] sm:bottom-6">
+    {orderingEnabled && isOpen && totalQuantity > 0 && <button type="button" onClick={() => setCartOpen(true)} className={(previewMode ? "absolute bottom-4 left-4 right-4" : "fixed bottom-4 left-4 right-4 sm:bottom-6") + " z-30 mx-auto flex max-w-xl items-center justify-between rounded-2xl bg-[#202a32] px-5 py-4 text-white shadow-[0_16px_50px_rgba(20,30,40,.28)]"}>
       <span className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-xl bg-white/10 text-xs font-black">{totalQuantity}</span><span className="text-sm font-black">مشاهده سبد خرید</span></span>
       <span className="text-xs font-bold text-[#ffb58f]">{toman(totalPrice)}</span>
     </button>}
 
-    {isCartOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#101820]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+    {isCartOpen && <div className={(previewMode ? "absolute inset-0" : "fixed inset-0") + " z-50 flex items-end justify-center bg-[#101820]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"} role="dialog" aria-modal="true" aria-labelledby="cart-title">
       <button type="button" aria-label="بستن سبد خرید" onClick={() => setCartOpen(false)} className="absolute inset-0 cursor-default" />
-      <section className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-[1.7rem] bg-white p-5 text-[#202a32] shadow-2xl sm:rounded-[1.7rem] sm:p-7">
+      <section className={"relative " + (previewMode ? "max-h-full" : "max-h-[92vh]") + " w-full max-w-xl overflow-y-auto rounded-t-[1.7rem] bg-white p-5 text-[#202a32] shadow-2xl sm:rounded-[1.7rem] sm:p-7"}>
         <div className="flex items-start justify-between gap-3 border-b border-[#eee8df] pb-4">
           <div><p className="text-[10px] font-bold text-[#d66b37]">میز {tableLabel}</p><h2 id="cart-title" className="mt-1 text-xl font-black">تکمیل سفارش</h2></div>
           <button type="button" onClick={() => setCartOpen(false)} className="grid size-9 place-items-center rounded-xl bg-[#f6f2ec] text-lg">×</button>
@@ -483,14 +498,23 @@ export function MenuOrdering({
           <div className="rounded-xl bg-[#fbf7f1] p-4">
             <div className="flex items-center justify-between text-xs"><span className="text-[#7e898f]">جمع کل</span><strong className="text-base font-black">{toman(totalPrice)}</strong></div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-[11px] font-bold text-[#58656d]">نام شما<input required minLength={2} maxLength={80} value={customerName} onChange={(event) => setCustomerName(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#e9e3da] px-3 text-sm font-normal outline-none focus:border-[#f0783c]" placeholder="نام و نام خانوادگی" /></label>
-            <label className="text-[11px] font-bold text-[#58656d]">شماره همراه<input required inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#e9e3da] px-3 text-left text-sm font-normal outline-none focus:border-[#f0783c]" dir="ltr" placeholder="09123456789" /></label>
-          </div>
-          <label className="block text-[11px] font-bold text-[#58656d]">توضیح کلی سفارش (اختیاری)<textarea value={orderNote} onChange={(event) => setOrderNote(event.target.value)} maxLength={500} rows={2} className="mt-2 w-full rounded-xl border border-[#e9e3da] p-3 text-sm font-normal outline-none focus:border-[#f0783c]" placeholder="نکته‌ای که لازم است صندوق‌دار بداند" /></label>
+          {previewMode ? (
+            <div className="rounded-xl border border-[#dce9dc] bg-[#f1f7f0] p-4 text-xs leading-6 text-[#507257]">
+              این نسخه، پیش‌نمایش همان منوی مشتری است. با تأیید، فقط نتیجهٔ نمایشی نشان داده می‌شود و هیچ اطلاعاتی ذخیره یا به رستوران ارسال نخواهد شد.
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-[11px] font-bold text-[#58656d]">نام شما<input required minLength={2} maxLength={80} value={customerName} onChange={(event) => setCustomerName(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#e9e3da] px-3 text-sm font-normal outline-none focus:border-[#f0783c]" placeholder="نام و نام خانوادگی" /></label>
+                <label className="text-[11px] font-bold text-[#58656d]">شماره همراه<input required inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[#e9e3da] px-3 text-left text-sm font-normal outline-none focus:border-[#f0783c]" dir="ltr" placeholder="09123456789" /></label>
+              </div>
+              <label className="block text-[11px] font-bold text-[#58656d]">توضیح کلی سفارش (اختیاری)<textarea value={orderNote} onChange={(event) => setOrderNote(event.target.value)} maxLength={500} rows={2} className="mt-2 w-full rounded-xl border border-[#e9e3da] p-3 text-sm font-normal outline-none focus:border-[#f0783c]" placeholder="نکته‌ای که لازم است صندوق‌دار بداند" /></label>
+            </>
+          )}
+          {previewMode && previewOrderComplete && <p role="status" className="rounded-xl border border-[#dce9dc] bg-[#f1f7f0] p-4 text-xs leading-6 text-[#507257]">تأیید نمایشی انجام شد. در دنیای واقعی، سفارش از همین بخش برای مجموعه ارسال می‌شود؛ این پیش‌نمایش سفارشی ثبت نکرده است.</p>}
           {error && <p role="alert" className="rounded-xl bg-[#fff0e9] p-3 text-xs leading-6 text-[#a64c2a]">{error}</p>}
-          <button disabled={submitting || !cart.length || !cartReady} type="submit" className="min-h-12 w-full rounded-xl bg-[#f0783c] px-5 text-sm font-black text-white transition hover:bg-[#df6b34] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "در حال ثبت سفارش..." : "ثبت سفارش نهایی"}</button>
-          <p className="text-center text-[10px] leading-6 text-[#9aa1a4]">پس از ثبت، امکان ویرایش یا لغو سفارش از سمت مشتری وجود ندارد.</p>
+          {(!previewMode || !previewOrderComplete) && <button disabled={submitting || (!previewMode && (!cart.length || !cartReady))} type="submit" className="min-h-12 w-full rounded-xl bg-[#f0783c] px-5 text-sm font-black text-white transition hover:bg-[#df6b34] disabled:cursor-not-allowed disabled:opacity-60">{previewMode ? "نمایش تأیید سفارش نمونه" : submitting ? "در حال ثبت سفارش..." : "ثبت سفارش نهایی"}</button>}
+          {!previewMode && <p className="text-center text-[10px] leading-6 text-[#9aa1a4]">پس از ثبت، امکان ویرایش یا لغو سفارش از سمت مشتری وجود ندارد.</p>}
         </form>
       </section>
     </div>}
