@@ -26,6 +26,10 @@ function siteOrigin(): string {
 }
 
 export async function startSubscriptionCheckoutAction(formData: FormData): Promise<void> {
+  if (process.env.FOODLY_PAYMENT_GATEWAY_ENABLED !== "true") {
+    redirect("/subscribe?error=payment-disabled");
+  }
+
   const planCode = String(formData.get("plan_code") ?? "").trim().toLowerCase();
   const couponCode = String(formData.get("coupon_code") ?? "").trim().toUpperCase();
 
