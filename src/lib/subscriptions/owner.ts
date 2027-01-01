@@ -9,19 +9,8 @@ export async function requireFoodlyOwner() {
     redirect("/no-access");
   }
 
-  const ownerId = process.env.FOODLY_OWNER_USER_ID?.trim();
-  if (!ownerId) redirect("/no-access");
-
-  const admin = createSupabaseAdminClient();
-  const { data: profile, error } = await admin
-    .from("profiles")
-    .select("id, full_name, account_status")
-    .eq("id", ownerId)
-    .maybeSingle();
-
-  if (error || !profile || profile.account_status !== "active") {
-    redirect("/no-access");
-  }
-
-  return { admin, profile, userId: ownerId };
+  return {
+    admin: createSupabaseAdminClient(),
+    profile: { full_name: process.env.FOODLY_OWNER_DISPLAY_NAME?.trim() || "مالک Foodly" },
+  };
 }
