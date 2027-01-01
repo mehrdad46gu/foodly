@@ -12,7 +12,6 @@ import {
   recordLoginFailure,
 } from "@/lib/auth/rate-limit";
 import {
-  normalizeLoginIdentifier,
   normalizePhoneNumber,
   isStrongPassword,
 } from "@/lib/auth/phone";
@@ -73,7 +72,7 @@ async function startSmsOtp(
 export async function loginAction(formData: FormData): Promise<void> {
   const rawIdentifier = String(formData.get("identifier") ?? "");
   const password = String(formData.get("password") ?? "");
-  const identifier = normalizeLoginIdentifier(rawIdentifier);
+  const identifier = normalizePhoneNumber(rawIdentifier);
 
   if (!identifier || password.length > 128) {
     redirect("/login?error=invalid-input");
@@ -82,7 +81,7 @@ export async function loginAction(formData: FormData): Promise<void> {
   const requestHeaders = await headers();
   const forwardedIp = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
   const sourceIp = forwardedIp || requestHeaders.get("x-real-ip") || "unknown";
-  const identifierHash = hashRateLimitValue(identifier.value);
+  const identifierHash = hashRateLimitValue(identifier);
   const sourceHash = hashRateLimitValue(sourceIp);
 
   let otpRequired: boolean;
@@ -92,7 +91,8 @@ export async function loginAction(formData: FormData): Promise<void> {
     redirect("/login?error=security-config");
   }
 
-  const account = await findVerifiedUserForIdentifier(identifier);
+  const phoneIdentifier = { kind: "phone" as const, value: identifier };
+  const account = await findVerifiedUserForIdentifier(phoneIdentifier);
   const cookieStore = await cookies();
   const deviceToken = cookieStore.get(TRUSTED_DEVICE_COOKIE)?.value;
   const deviceTrusted =
@@ -102,7 +102,7 @@ export async function loginAction(formData: FormData): Promise<void> {
   // New browsers/devices authenticate with SMS OTP and do not need a password.
   // Password authentication is available only after this device has been trusted.
   if (otpRequired || !deviceTrusted) {
-    const phone = account?.phone ?? (await findVerifiedPhoneForIdentifier(identifier));
+    const phone = account?.phone ?? (await findVerifiedPhoneForIdentifier(phoneIdentifier));
     if (!phone) redirect("/login?error=otp-unavailable");
     await startSmsOtp("login", phone, identifierHash);
   }
@@ -110,10 +110,7 @@ export async function loginAction(formData: FormData): Promise<void> {
   if (!password) redirect("/login?error=password-required");
 
   const supabase = await createSupabaseServerClient();
-  const credentials =
-    identifier.kind === "email"
-      ? { email: identifier.value, password }
-      : { phone: identifier.value, password };
+  const credentials = { phone: identifier, password };
 
   const { error } = await supabase.auth.signInWithPassword(credentials);
 
