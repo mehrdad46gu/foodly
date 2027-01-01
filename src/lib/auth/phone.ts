@@ -25,17 +25,7 @@ export function normalizePhoneNumber(input: string): string | null {
 }
 
 export function normalizeLoginIdentifier(input: string): LoginIdentifier | null {
-  const value = input.trim();
-
-  if (value.includes("@")) {
-    const email = value.toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      return null;
-    }
-    return { kind: "email", value: email };
-  }
-
-  const phone = normalizePhoneNumber(value);
+  const phone = normalizePhoneNumber(input);
   return phone ? { kind: "phone", value: phone } : null;
 }
 
