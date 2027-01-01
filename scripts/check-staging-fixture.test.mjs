@@ -42,6 +42,7 @@ test("Render Blueprint deploys a free Frankfurt service from the staging branch"
 });
 
 test("hosted migration workflow has an explicit non-production ref guard and dry run", () => {
+  assert.match(deployWorkflow, /GITHUB_REF_NAME.*staging/s);
   assert.match(deployWorkflow, /FOODLY_STAGING_PROJECT_REF/);
   assert.match(deployWorkflow, /FOODLY_PRODUCTION_PROJECT_REF/);
   assert.match(deployWorkflow, /FOODLY_STAGING_PROJECT_REF.*FOODLY_PRODUCTION_PROJECT_REF/s);
