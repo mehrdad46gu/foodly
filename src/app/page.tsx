@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FoodlyLogo } from "@/components/brand/foodly-logo";
+import { InteractiveMenuShowcase } from "@/components/marketing/interactive-menu-showcase";
 
 const photos = {
   hero: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=88",
@@ -279,28 +280,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="relative min-h-[25rem] sm:min-h-[33rem]">
-          <div className="absolute inset-0 overflow-hidden rounded-[2.5rem] shadow-[0_28px_75px_rgba(61,47,36,0.18)]">
-            <Photo src={photos.hero} alt="فضای داخلی یک رستوران مدرن با میزهای چیده‌شده" className="h-full w-full" priority />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1c292d]/75 via-[#1c292d]/5 to-transparent" />
-            <div className="absolute bottom-0 right-0 p-6 text-white sm:p-8">
-              <p className="text-xs font-bold text-white/70">یک تجربهٔ منسجم در سالن</p>
-              <p className="mt-2 text-2xl font-black sm:text-3xl">از اسکن QR تا تحویل سفارش</p>
-            </div>
-          </div>
-          <div className="absolute -bottom-7 -right-2 w-[58%] max-w-[17rem] rounded-[1.5rem] border border-white/80 bg-white p-3 shadow-[0_18px_55px_rgba(43,38,32,0.17)] sm:-right-6 sm:bottom-8">
-            <Photo src={photos.pizza} alt="تصویر غذا برای نمونه منوی کافه" className="h-28 rounded-[1.1rem] sm:h-36" />
-            <div className="flex items-center justify-between gap-2 px-1 pt-3">
-              <div><p className="text-[10px] text-[#969da1]">منوی تصویری</p><p className="mt-1 text-xs font-black text-[#2d3940]">تصاویر محصولات</p></div>
-              <span className="rounded-full bg-[#fff0e7] px-3 py-1.5 text-[10px] font-bold text-[#bd6136]">نمونه</span>
-            </div>
-          </div>
-          <div className="absolute -left-1 top-7 max-w-[11rem] rounded-2xl border border-white/80 bg-white/95 p-4 shadow-[0_16px_45px_rgba(43,38,32,0.13)] sm:-left-7 sm:top-12">
-            <span className="grid size-9 place-items-center rounded-xl bg-[#fff0e7] text-lg text-[#d96a34]">⌁</span>
-            <p className="mt-3 text-xs font-black text-[#27333a]">QR جداگانه برای هر میز</p>
-            <p className="mt-1 text-[10px] leading-5 text-[#828c91]">بدون نصب برنامه برای مشتری</p>
-          </div>
-        </div>
+        <InteractiveMenuShowcase compact />
       </section>
 
       <section className="border-y border-[#eee7de] bg-white">
@@ -343,22 +323,7 @@ export default function HomePage() {
       </section>
 
       <section id="menu-preview" className="scroll-mt-8 overflow-hidden bg-white py-20 sm:py-24">
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-10">
-          <div className="order-2 lg:order-1">
-            <MenuPreview />
-          </div>
-          <div className="order-1 lg:order-2">
-            <p className="text-xs font-black text-[#d86c37]">تجربهٔ مشتری</p>
-            <h2 className="mt-4 text-3xl font-black leading-[1.5] tracking-tight text-[#202a32] sm:text-4xl">منویی که قبل از سفارش، اشتها را بیدار می‌کند.</h2>
-            <p className="mt-5 text-sm leading-8 text-[#737d85] sm:text-base">مشتری با اسکن QR میز، منوی کافه را در مرورگر تلفن همراه می‌بیند. تصاویر، توضیحات و دسته‌بندی‌ها کمک می‌کنند انتخاب غذا روشن‌تر و سریع‌تر شود.</p>
-            <div className="mt-7 space-y-4">
-              <div className="flex gap-3"><span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full bg-[#eaf3e9] text-xs font-black text-[#527555]">✓</span><div><p className="text-sm font-bold text-[#303b40]">یک منوی اصلی برای مجموعه</p><p className="mt-1 text-xs leading-6 text-[#879096]">محتوای منو را یک‌بار مدیریت کنید و ظاهر آن را انتخاب کنید.</p></div></div>
-              <div className="flex gap-3"><span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full bg-[#eaf3e9] text-xs font-black text-[#527555]">✓</span><div><p className="text-sm font-bold text-[#303b40]">تصویر و توضیح برای هر محصول</p><p className="mt-1 text-xs leading-6 text-[#879096]">اطلاعات کاربردی هر محصول را به مشتری نشان دهید.</p></div></div>
-              <div className="flex gap-3"><span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full bg-[#eaf3e9] text-xs font-black text-[#527555]">✓</span><div><p className="text-sm font-bold text-[#303b40]">نمایش وضعیت موجودی</p><p className="mt-1 text-xs leading-6 text-[#879096]">محصول ناموجود مشخص می‌شود تا مشتری برای آن سفارش ثبت نکند.</p></div></div>
-            </div>
-            <Link href="/login" className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full bg-[#202c32] px-6 text-xs font-bold text-white transition hover:bg-[#34434a]">ورود به پنل مدیریت</Link>
-          </div>
-        </div>
+        <InteractiveMenuShowcase />
       </section>
 
       <section className="bg-[#f3eee6] py-20 sm:py-24">
