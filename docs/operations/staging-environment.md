@@ -95,7 +95,7 @@ Fixture این داده‌ها را می‌سازد یا به‌روزرسانی
 
 این fixture عمداً `phone_verified_at` یا `auth.users.phone_confirmed_at` را تنظیم نمی‌کند، OTP تولید نمی‌کند و نشست معتبر ایجاد نمی‌کند. بنابراین وجود عضویت Manager در دیتابیس به معنی امکان ورود به پنل نیست.
 
-آخرین SELECT اجرای Seed، مسیر عمومی `/menu/foodly-staging-cafe/<qr-token>` را نمایش می‌دهد. آن را از خروجی اجرای SQL بردارید؛ QR token یک مسیر عمومی منو است و جایگزین راز ورود نیست.
+Seed و assertion هرکدام یک دستور SQL مستقل‌اند تا با اجرای فایل Supabase CLI سازگار باشند. Workflow بعد از اجرای fixture، فایل فقط‌خواندنی `supabase/seed/staging-path.sql` را اجرا می‌کند و مسیر عمومی `/menu/foodly-staging-cafe/<qr-token>` را در خروجی نشان می‌دهد. QR token یک مسیر عمومی منو است و جایگزین راز ورود نیست.
 
 ## ۴. اجرای آزمون منوی عمومی
 
