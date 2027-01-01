@@ -22,7 +22,7 @@ export function InteractiveMenuShowcase({ compact = false }: { compact?: boolean
     (category === "پیشنهادها" ? item.category === "پیشنهادها" : item.category === category) &&
     (item.name.includes(query) || item.description.includes(query))
   ), [category, query]);
-  const shownItems = visibleItems.length ? visibleItems : items.filter((item) => item.name.includes(query));
+  const shownItems = visibleItems;
   const count = cart.length;
 
   return (
