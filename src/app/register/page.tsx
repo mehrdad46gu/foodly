@@ -8,6 +8,7 @@ const errors: Record<string, string> = {
   "invalid-phone": "شماره تلفن معتبر وارد کنید.",
   "otp-send": "ارسال کد انجام نشد. تنظیمات پیامک را بررسی کنید.",
   "phone-verification-required": "برای ادامه، شماره تلفن باید تأیید شود.",
+  "otp-unavailable": "ثبت‌نام تا اتصال سرویس پیامک فعال نمی‌شود.",
 };
 
 export default async function RegisterPage({ searchParams }: Props) {
