@@ -76,7 +76,12 @@ export async function hasFoodlyOwnerSession(): Promise<boolean> {
   } catch {
     return false;
   }
-  const expectedSignature = signature(payload);
+  let expectedSignature: Buffer;
+  try {
+    expectedSignature = signature(payload);
+  } catch {
+    return false;
+  }
   if (
     actualSignature.length !== expectedSignature.length ||
     !timingSafeEqual(actualSignature, expectedSignature)
